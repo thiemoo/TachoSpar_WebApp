@@ -12,6 +12,6 @@ if not defined PY (
     exit /b 1
 )
 
-start "Fahrtkosten-Tracker Server" /min %PY% server.py
+start "Fahrtkosten-Tracker Server" /min %PY% entwicklung\server.py
 timeout /t 2 /nobreak >nul
 start "" http://localhost:8000

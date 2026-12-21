@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8000   # z. B. „py server.py 8080“, falls 8000 belegt ist
-ORDNER = Path(__file__).resolve().parent / 'public'
+ORDNER = Path(__file__).resolve().parent.parent / 'public'
 
 
 class OhneZwischenspeicher(http.server.SimpleHTTPRequestHandler):

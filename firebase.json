@@ -10,6 +10,6 @@
     ]
   },
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "entwicklung/firestore.rules"
   }
 }

@@ -1,44 +1,43 @@
 # Fahrtkosten-Tracker
 
-Was kostet mich das Pendeln im Monat wirklich – mal mit dem Auto, mal mit dem Zug?
+**Was kostet mich das Pendeln wirklich – mal mit dem Auto, mal mit dem Zug?**
+Fahrten eintragen, die App rechnet aus, ob sich das Deutschland-Ticket für dich lohnt.
 
-Du trägst deine Fahrten und Tankbelege ein, die App rechnet aus, was dich jeder Monat gekostet hat,
-und vergleicht das mit „nur Auto“ und „nur Zug“. So siehst du, ob sich das Deutschland-Ticket für dich lohnt.
+<p align="center">
+  <img src="entwicklung/bilder/uebersicht.jpg" alt="Übersicht mit den Pendelkosten des Monats" width="68%">
+  &nbsp;
+  <img src="entwicklung/bilder/fahrt-handy.jpg" alt="Neue Fahrt auf dem Handy: Kilometerstand eintippen" width="26%">
+</p>
+
+<p align="center"><sub>Mit Beispieldaten</sub></p>
 
 ## Starten
 
-Im Ordner auf **`App starten.bat`** doppelklicken. Die App öffnet sich im Browser.
+**`App starten.bat`** doppelklicken – die App öffnet sich im Browser.
+Beim ersten Mal **„Konto anlegen“**, dann sind deine Fahrten auf jedem Gerät dabei.
 
-Beim ersten Mal **„Konto anlegen“** mit E-Mail und Passwort. Mit demselben Konto siehst du deine Daten
-auf jedem Gerät. Zum Beenden das kleine Fenster „Fahrtkosten-Tracker Server“ schließen.
+<sub>Voraussetzung: [Python](https://www.python.org). Zum Beenden das Fenster „Fahrtkosten-Tracker Server“ schließen.</sub>
 
-> Voraussetzung ist [Python](https://www.python.org). Die Datei `index.html` direkt zu öffnen funktioniert nicht.
+## So geht's
 
-## So benutzt du die App
+| | |
+|---|---|
+| **Fahrt** | Auto oder Zug wählen. Beim Auto nur den **Kilometerstand** vom Tacho eintippen – die Strecke rechnet die App aus. |
+| **Tanken** | Betrag, Liter und Kilometerstand. Daraus ergibt sich, was dich ein Kilometer mit dem Auto kostet. |
+| **Übersicht** | Deine Kosten diesen Monat und ab wie vielen Zugfahrten sich das Ticket lohnt. |
+| **Auswertung** | Alle Monate im Vergleich: tatsächlich, „nur Auto“ und „nur Zug“. |
+| **Einstellungen** | Einmalig Ticketpreis und übliche Pendelstrecke eintragen. |
 
-1. **Einstellungen** – einmalig den Preis deines Tickets und deine übliche Pendelstrecke eintragen.
-2. **Fahrt** – nach jeder Fahrt Auto oder Zug wählen. Beim Auto einfach den **Kilometerstand vom Tacho**
-   eintippen, die App rechnet die Strecke selbst aus.
-3. **Tankbeleg** – beim Tanken Betrag, Liter und Kilometerstand eintragen. Daraus ergibt sich, was dich ein
-   Kilometer mit dem Auto kostet.
-4. **Übersicht** und **Auswertung** – hier siehst du deine Kosten pro Monat und ab wie vielen Zugfahrten
-   sich das Ticket lohnt.
-
-Fahrten, die nichts mit dem Pendeln zu tun haben (Ausflug, Einkaufen), als **Privatfahrt** markieren –
-sie werden getrennt gezeigt.
+Ausflüge oder Einkaufen als **Privatfahrt** markieren – sie zählen nicht zum Pendeln.
 
 ## Gut zu wissen
 
-- **Strecke ausrechnen lassen:** Statt Kilometerstand kannst du auch eine Route eingeben
-  (z. B. Zuhause → Tankstelle → Hochschule) oder bei Zugfahrten Start- und Zielbahnhof.
-- **Verbrauch:** Wenn du zweimal vollgetankt hast, rechnet die App den Verbrauch aus deinen Tankbelegen aus.
-  Steht in den Einstellungen auch der Wert vom Bordcomputer, zeigt sie die Autokosten als Spanne:
-  vom einen bis zum anderen Verbrauch.
-- **Sicherung:** Unter *Einstellungen → Daten* kannst du alle Daten als Datei herunterladen und wieder einspielen.
-- **Datenschutz:** Deine Daten sind nur mit deinem Konto sichtbar. Für Routen und Bahnstrecken werden die
-  eingegebenen Orte an [OpenStreetMap](https://www.openstreetmap.org) bzw. [Transitous](https://transitous.org)
-  geschickt.
+- **Route statt Kilometerstand:** z. B. Zuhause → Tankstelle → Hochschule, bei Zugfahrten Start- und Zielbahnhof.
+- **Verbrauch als Spanne:** Weichen dein errechneter Verbrauch und der vom Bordcomputer ab, zeigt die App beide Ergebnisse.
+- **Sicherung:** Unter *Einstellungen → Deine Daten* alles als Datei herunterladen und wieder einspielen.
+- **Datenschutz:** Deine Daten sieht nur dein Konto. Für Routen werden die Orte an
+  [OpenStreetMap](https://www.openstreetmap.org) bzw. [Transitous](https://transitous.org) geschickt.
 
 ---
 
-Für Entwickler: Aufbau, Einrichtung von Firebase und Veröffentlichung stehen in [ENTWICKLUNG.md](ENTWICKLUNG.md).
+<sub>Für Entwickler: Aufbau, Firebase und Veröffentlichung stehen in [`entwicklung/`](entwicklung/README.md).</sub>

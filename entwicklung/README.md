@@ -9,12 +9,12 @@ Build-Schritt. Daten liegen in **Firebase** (Cloud Firestore, Anmeldung mit E-Ma
 `App starten.bat` oder von Hand:
 
 ```powershell
-py server.py
+py entwicklung/server.py
 ```
 
 Ein Webserver ist nötig, weil der Browser von `file://` keine JavaScript-Module lädt und die Firebase-Anmeldung
 eine Webadresse braucht. `server.py` ist `python -m http.server` mit `Cache-Control: no-cache`, damit nach
-Änderungen sofort die neue Version im Browser ist; ein anderer Port geht mit `py server.py 8080`.
+Änderungen sofort die neue Version im Browser ist; ein anderer Port geht mit `py entwicklung/server.py 8080`.
 
 ## Design
 
@@ -33,7 +33,7 @@ Variablen oben in `public/css/style.css`. Auf dem Handy liegt die Navigation unt
 4. Unter **Firestore → Regeln** den Inhalt von [`firestore.rules`](firestore.rules) einfügen und veröffentlichen:
    jeder Benutzer sieht nur seine eigenen Daten.
 5. **Projekteinstellungen** → *Meine Apps* → Web-App (`</>`) hinzufügen → die angezeigte `firebaseConfig`
-   in [`public/js/firebase-config.js`](public/js/firebase-config.js) eintragen.
+   in [`public/js/firebase-config.js`](../public/js/firebase-config.js) eintragen.
 
 Die Werte in `firebase-config.js` sind nicht geheim; geschützt werden die Daten durch die Regeln und die Anmeldung.
 
@@ -60,7 +60,7 @@ firebase login
 firebase deploy
 ```
 
-[`firebase.json`](firebase.json) veröffentlicht den Ordner `public` und die Firestore-Regeln;
+[`firebase.json`](../firebase.json) veröffentlicht den Ordner `public` und die Firestore-Regeln;
 `.firebaserc` wählt das Projekt `pendlerapp-webapp-55209`.
 
 ## So wird gerechnet
@@ -95,4 +95,5 @@ die Tacho-Differenz ergeben.
 | `public/js/app.js`             | Oberfläche, Navigation, Anmeldung                                        |
 | `public/js/firebase-config.js` | Zugangsdaten des Firebase-Projekts                                       |
 | `public/tests/`                | Tests der Rechenlogik (im Browser öffnen)                                |
-| `firestore.rules`              | Sicherheitsregeln: jeder Benutzer nur seine Daten                        |
+| `entwicklung/server.py`        | lokaler Webserver ohne Zwischenspeicher (für `App starten.bat`)          |
+| `entwicklung/firestore.rules`  | Sicherheitsregeln: jeder Benutzer nur seine Daten                        |
