@@ -63,7 +63,7 @@ class Speicher {
 
     /** Übernimmt einen Export; vorhandene Einträge bleiben, gleiche IDs werden überschrieben. */
     async importieren(daten) {
-        if (daten?.format !== 'fahrtkosten-tracker') throw new Error('Das ist keine Sicherung des Fahrtkosten-Trackers.');
+        if (daten?.format !== 'fahrtkosten-tracker') throw new Error('Das ist keine Sicherung von TachoSpar.');
         let anzahl = 0;
         for (const s of SAMMLUNGEN) {
             for (const eintrag of daten[s] ?? []) {

@@ -1,4 +1,4 @@
-/* Fahrtkosten-Tracker – Design „Ocean tide“ auf dunklem Grund.
+/* TachoSpar – Design „Ocean tide“ auf dunklem Grund.
    Türkis = Auto, Indigo = Zug/Ticket, Verlauf Türkis → Indigo als Horizont in der Hauptkarte. */
 
 :root {
@@ -130,15 +130,16 @@ details.erklaerung p { margin: 8px 0 0; }
     padding: 0 10px 22px;
 }
 .app-titel .logo {
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: var(--knopf);
-    display: grid;
-    place-items: center;
-    color: white;
-    font-weight: 800;
-    box-shadow: 0 0 24px rgba(0, 209, 209, 0.35);
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    box-shadow: 0 0 22px rgba(0, 204, 106, 0.3);
+}
+.anmelde-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    box-shadow: 0 0 40px rgba(0, 204, 106, 0.3);
 }
 
 .nav-knopf {

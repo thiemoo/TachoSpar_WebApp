@@ -3,9 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Fahrtkosten-Tracker</title>
+    <title>TachoSpar</title>
     <meta name="description" content="Was kostet Pendeln mit Auto und Deutschland-Ticket wirklich?">
-    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="bilder/favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="bilder/apple-touch-icon.png">
+    <meta name="theme-color" content="#04161a">
     <link rel="stylesheet" href="css/style.css">
     <script type="module" src="js/app.js"></script>
 </head>
@@ -27,7 +29,8 @@
 <!-- ===== Anmeldung (nur mit Firebase) ===== -->
 <div id="anmeldung" class="vollbild" hidden>
     <form id="anmelde-form" class="anmelde-karte">
-        <h1>Fahrtkosten-Tracker</h1>
+        <img class="anmelde-logo" src="bilder/logo-192.png" alt="" width="72" height="72">
+        <h1>TachoSpar</h1>
         <p class="hinweis">Was kostet dich das Pendeln wirklich? Melde dich an – dann sind deine Fahrten
             auf jedem Gerät dabei.</p>
         <label>E-Mail <input type="email" name="email" autocomplete="username" required></label>
@@ -44,7 +47,7 @@
 <!-- ===== App ===== -->
 <div id="app" hidden>
     <nav class="seitenleiste">
-        <div class="app-titel"><span class="logo">€</span>Fahrtkosten</div>
+        <div class="app-titel"><img class="logo" src="bilder/logo-192.png" alt="" width="34" height="34">TachoSpar</div>
         <button class="nav-knopf" data-ansicht="uebersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H4.5A1.5 1.5 0 0 1 3 19.5z"/></svg><span>Übersicht</span></button>
         <button class="nav-knopf" data-ansicht="fahrt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Fahrt</span></button>
         <button class="nav-knopf" data-ansicht="tankbeleg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M7 7h4M14 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span>Tanken</span></button>

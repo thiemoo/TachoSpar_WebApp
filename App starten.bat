@@ -1,6 +1,6 @@
 @echo off
 rem Startet die Web-App lokal: kleiner Webserver auf http://localhost:8000 und Browser.
-rem Zum Beenden das Fenster "Fahrtkosten-Tracker Server" schliessen.
+rem Zum Beenden das Fenster "TachoSpar Server" schliessen.
 cd /d "%~dp0"
 
 set PY=
@@ -12,6 +12,6 @@ if not defined PY (
     exit /b 1
 )
 
-start "Fahrtkosten-Tracker Server" /min %PY% entwicklung\server.py
+start "TachoSpar Server" /min %PY% entwicklung\server.py
 timeout /t 2 /nobreak >nul
 start "" http://localhost:8000

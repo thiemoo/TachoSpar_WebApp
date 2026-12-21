@@ -1,4 +1,6 @@
-# Fahrtkosten-Tracker
+<p align="center"><img src="public/bilder/logo-192.png" alt="TachoSpar" width="96"></p>
+
+<h1 align="center">TachoSpar</h1>
 
 **Was kostet mich das Pendeln wirklich – mal mit dem Auto, mal mit dem Zug?**
 Fahrten eintragen, die App rechnet aus, ob sich das Deutschland-Ticket für dich lohnt.
@@ -16,7 +18,7 @@ Fahrten eintragen, die App rechnet aus, ob sich das Deutschland-Ticket für dich
 **`App starten.bat`** doppelklicken – die App öffnet sich im Browser.
 Beim ersten Mal **„Konto anlegen“**, dann sind deine Fahrten auf jedem Gerät dabei.
 
-<sub>Voraussetzung: [Python](https://www.python.org). Zum Beenden das Fenster „Fahrtkosten-Tracker Server“ schließen.</sub>
+<sub>Voraussetzung: [Python](https://www.python.org). Zum Beenden das Fenster „TachoSpar Server“ schließen.</sub>
 
 ## So geht's
 

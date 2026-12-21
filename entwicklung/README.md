@@ -1,4 +1,4 @@
-# Fahrtkosten-Tracker – Entwicklung
+# TachoSpar – Entwicklung
 
 Web-Version der Desktop-App [PendlerApp](https://github.com/thiemoo/PendlerApp): HTML, CSS und JavaScript ohne
 Build-Schritt. Daten liegen in **Firebase** (Cloud Firestore, Anmeldung mit E-Mail und Passwort). Solange in

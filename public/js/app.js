@@ -1,4 +1,4 @@
-// Oberfläche des Fahrtkosten-Trackers: Navigation, die fünf Ansichten, Routen- und Bahnrechner, Anmeldung.
+// Oberfläche von TachoSpar: Navigation, die fünf Ansichten, Routen- und Bahnrechner, Anmeldung.
 // Entspricht den Ansicht-Klassen der Desktop-App (PendlerFenster, UebersichtAnsicht, …).
 
 import { firebaseConfig } from './firebase-config.js';
@@ -888,7 +888,7 @@ function schoeneSchrittweite(roh) {
         const daten = await repo.exportieren();
         const link = document.createElement('a');
         link.href = URL.createObjectURL(new Blob([JSON.stringify(daten, null, 2)], { type: 'application/json' }));
-        link.download = `fahrtkosten-sicherung-${heute()}.json`;
+        link.download = `tachospar-sicherung-${heute()}.json`;
         link.click();
         URL.revokeObjectURL(link.href);
     }));

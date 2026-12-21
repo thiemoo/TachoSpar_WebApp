@@ -22,5 +22,5 @@ class OhneZwischenspeicher(http.server.SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     handler = functools.partial(OhneZwischenspeicher, directory=str(ORDNER))
     with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), handler) as server:
-        print(f'Fahrtkosten-Tracker läuft auf http://localhost:{PORT} – zum Beenden dieses Fenster schließen.')
+        print(f'TachoSpar läuft auf http://localhost:{PORT} – zum Beenden dieses Fenster schließen.')
         server.serve_forever()
