@@ -1,4 +1,5 @@
 // Gezeichnete Bausteine der Oberfläche, alles SVG/HTML ohne Bibliothek:
+//  - Straße:            fährt beim Öffnen los (unter dem Kostenschild und bei der Anmeldung)
 //  - Tacho:             Zugfahrten im Monat und ab wann sich das Ticket lohnt
 //  - Kilometerzähler:   rollende Ziffern wie im Auto
 //  - Kostendiagramm:    Säulen pro Monat, antippen zeigt die Beträge
@@ -6,6 +7,100 @@
 import * as fmt from './format.js';
 
 const r1 = x => Math.round(x * 10) / 10;
+
+// ---------- Straße ----------
+//
+// Perspektivisch gerechnet: z ist die Entfernung (1 = direkt vor uns), alles schrumpft mit 1/z und läuft auf den
+// Horizont zu. So wandern Mittelstreifen und Leitpfosten beim Fahren richtig auf uns zu.
+
+const BREITE = 640, HOEHE = 170, HORIZONT = 40, VORNE = 134, FERN = 60;
+/** So weit reicht die Landschaft links und rechts über das Bild hinaus, damit sie auch breite Fenster füllt. */
+const RAND = 2000;
+
+function strassenmitte(z) {
+    const u = Math.log(z);
+    return 404 - 96 * Math.exp(-u) + 58 * Math.sin(2 * u + 0.2) * Math.exp(-0.55 * u);
+}
+
+/** Bildpunkt in Entfernung z; seite −1 … 1 ist der linke bis rechte Fahrbahnrand. */
+const punkt = (z, seite) => [strassenmitte(z) + seite * 145 / z, HORIZONT + VORNE / z];
+
+/** Fläche zwischen zwei Entfernungen und zwei Seiten als SVG-Pfad. */
+function streifen(von, bis, links, rechts, teile) {
+    const hin = [], zurueck = [];
+    for (let i = 0; i <= teile; i++) {
+        const z = von * (bis / von) ** (i / teile);
+        hin.push(punkt(z, links).map(r1).join(' '));
+        zurueck.unshift(punkt(z, rechts).map(r1).join(' '));
+    }
+    return `M${[...hin, ...zurueck].join('L')}Z`;
+}
+
+/** Mittelstreifen nach `weg` gefahrenen Einheiten. */
+function mittelstreifen(weg) {
+    let d = '';
+    for (let n = 0; n < 18; n++) {
+        const z = 0.7 + n * 0.95 - (weg % 0.95);
+        if (z > 0.6) d += streifen(Math.max(z, 0.85), Math.max(z + 0.45, 0.86), -0.03, 0.03, 2);
+    }
+    return d;
+}
+
+/** Leitpfosten am Straßenrand nach `weg` gefahrenen Einheiten. */
+function leitpfosten(weg) {
+    let d = '';
+    for (let n = 0; n < 9; n++) {
+        const z = 1 + n * 1.9 - (weg % 1.9);
+        if (z < 0.9) continue;
+        for (const seite of [-1.2, 1.2]) {
+            const [x, y] = punkt(z, seite);
+            const b = 4.2 / z, h = 27 / z;
+            d += `M${r1(x - b / 2)} ${r1(y)}v${r1(-h)}h${r1(b)}v${r1(h)}Z`;
+        }
+    }
+    return d;
+}
+
+function huegel(hoehe, laenge, versatz) {
+    let d = `M${-RAND} ${HORIZONT + 1}`;
+    for (let x = -RAND; x <= BREITE + RAND; x += 20) {
+        d += `L${x} ${r1(HORIZONT - hoehe * (1.5 + Math.sin(x / laenge + versatz) + 0.5 * Math.sin(2.3 * x / laenge)))}`;
+    }
+    return d + `V${HORIZONT + 1}Z`;
+}
+
+/**
+ * Zeichnet die Straße in `ziel`; deren Höhe bestimmt die Größe, zur Seite füllt die Landschaft den Platz.
+ * @returns {{fahren: (dauer?: number, weg?: number) => void}} fahren(): losfahren und sanft ausrollen
+ */
+export function strasse(ziel) {
+    ziel.innerHTML = `<svg viewBox="0 0 ${BREITE} ${HOEHE}" aria-hidden="true">
+        <path class="huegel-hinten" d="${huegel(9, 130, 1)}"/>
+        <path class="huegel-vorne" d="${huegel(5, 85, 4)}"/>
+        <rect class="wiese" x="${-RAND}" y="${HORIZONT}" width="${BREITE + 2 * RAND}" height="${HOEHE}"/>
+        <path class="fahrbahn" d="${streifen(0.85, FERN, -1, 1, 40)}"/>
+        <path class="markierung" d="${streifen(0.85, FERN, -0.95, -0.91, 40)}${streifen(0.85, FERN, 0.91, 0.95, 40)}"/>
+        <path class="markierung" d="${mittelstreifen(0)}"/>
+        <path class="markierung" d="${leitpfosten(0)}"/>
+    </svg>`;
+    const [, mitte, pfosten] = ziel.querySelectorAll('.markierung');
+    let bild = 0;
+    return {
+        fahren(dauer = 3200, weg = 13) {
+            cancelAnimationFrame(bild);
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const start = performance.now();
+            const schritt = jetzt => {
+                const t = Math.min(1, (jetzt - start) / dauer);
+                const gefahren = weg * (1 - (1 - t) ** 3); // zügig los, sanft ausrollen
+                mitte.setAttribute('d', mittelstreifen(gefahren));
+                pfosten.setAttribute('d', leitpfosten(gefahren));
+                if (t < 1) bild = requestAnimationFrame(schritt);
+            };
+            bild = requestAnimationFrame(schritt);
+        },
+    };
+}
 
 // ---------- Tacho ----------
 

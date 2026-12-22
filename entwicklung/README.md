@@ -24,9 +24,9 @@ Autobahn. Überschriften und Zahlen verwenden Bahnschrift, die Schrift der Verke
 andere Geräte nehmen eine ähnliche.
 
 Alle Farben stehen als Variablen oben in `public/css/style.css`. Texte haben mindestens 4,5:1 Kontrast, die
-Diagrammfarben sind auch bei Farbfehlsichtigkeit unterscheidbar. Tacho, Zählwerk und Diagramm zeichnet
-`public/js/grafik.js` ohne Bibliothek. Nadel und Ziffern bewegen sich einmal beim Öffnen und bleiben still, wenn das
-Gerät „weniger Bewegung“ verlangt.
+Diagrammfarben sind auch bei Farbfehlsichtigkeit unterscheidbar. Straße, Tacho, Zählwerk und Diagramm zeichnet
+`public/js/grafik.js` ohne Bibliothek. Straße, Nadel und Ziffern bewegen sich einmal beim Öffnen und bleiben still, wenn
+das Gerät „weniger Bewegung“ verlangt.
 
 - Tests der Rechenlogik: <http://localhost:8000/tests/>
 - Testmodus ohne Firebase: <http://localhost:8000/?lokal> – Daten nur im Browser, die Cloud-Daten bleiben unberührt
@@ -100,7 +100,7 @@ die Tacho-Differenz ergeben.
 | `public/css/style.css`         | Aussehen, auch fürs Handy                                                |
 | `public/js/rechner.js`         | Rechenlogik (Kostenrechner, Monatsauswertung, km-Stand)                  |
 | `public/js/speicher.js`        | Datenzugriff: Firestore (live) oder localStorage, Sicherung prüfen       |
-| `public/js/grafik.js`          | Tacho, Zählwerk und Kostendiagramm                                       |
+| `public/js/grafik.js`          | Straße, Tacho, Zählwerk und Kostendiagramm                               |
 | `public/js/dienste.js`         | OpenStreetMap (Ortssuche, Autostrecke) und Transitous (Bahnstrecke)      |
 | `public/js/format.js`          | Zahlen, Beträge, Datum auf Deutsch                                       |
 | `public/js/app.js`             | Oberfläche, Navigation, Anmeldung                                        |

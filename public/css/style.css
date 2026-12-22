@@ -161,7 +161,7 @@ main { min-width: 0; }
 
 /* ---------- Übersicht ---------- */
 
-.monat-ueberblick { display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px 48px; align-items: start; }
+.monat-ueberblick { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px 48px; align-items: start; }
 
 /* Entfernungstafel: blaues Schild mit weißer Linie am Rand */
 .tafel {
@@ -169,7 +169,6 @@ main { min-width: 0; }
     color: white;
     border-radius: 14px;
     padding: 6px;
-    margin-bottom: 12px;
     font-family: var(--schild);
 }
 .tafel dl { margin: 0; border: 3px solid white; border-radius: 9px; padding: 14px 22px; }
@@ -179,6 +178,20 @@ main { min-width: 0; }
 .tafel dd { margin: 0; font-size: 24px; text-align: right; white-space: nowrap; }
 .tafel .summe { border-top: 3px solid white; margin-top: 8px; padding-top: 14px; }
 .tafel .summe dt, .tafel .summe dd { font-size: 32px; font-weight: 600; }
+
+/* Straße: Die Höhe bestimmt den Maßstab, die Landschaft läuft links und rechts weiter */
+.strasse { display: flex; justify-content: center; overflow: hidden; height: 134px; }
+.strasse svg { flex: none; height: 100%; aspect-ratio: 640 / 170; overflow: visible; }
+.strasse .huegel-hinten { fill: #14254b; }
+.strasse .huegel-vorne { fill: #1b3160; }
+.strasse .wiese { fill: #0b443f; }
+.strasse .fahrbahn { fill: #2b3650; }
+.strasse .markierung { fill: var(--text); }
+
+/* Das Schild steht auf zwei Pfosten über der Straße */
+#ue-strasse { position: relative; margin-bottom: 12px; border-radius: 0 0 10px 10px; }
+#ue-strasse::before, #ue-strasse::after { content: ""; position: absolute; top: 0; left: 9%; width: 9px; height: 52%; background: var(--leise); }
+#ue-strasse::after { left: auto; right: 9%; }
 
 .ticketfrage { display: flex; flex-direction: column; gap: 6px; }
 #ue-tacho { width: min(100%, 320px); }
@@ -462,6 +475,9 @@ h2 + .liste { margin-top: 10px; }
 
 /* ---------- Anmeldung ---------- */
 
+#anmeldung { grid-template-rows: 1fr auto; padding: 0; }
+#anmeldung .anmelde-form { padding: 20px 0; width: min(360px, 100% - 40px); }
+#anmelde-strasse { width: 100%; height: clamp(120px, 27vh, 260px); }
 .anmelde-form { width: min(360px, 100%); display: flex; flex-direction: column; gap: 16px; }
 .anmelde-form p { margin: 0; }
 .anmelde-form .knopfreihe button { flex: 1; }
@@ -471,7 +487,7 @@ h2 + .liste { margin-top: 10px; }
 @media (max-width: 1000px) {
     .seite { padding: 26px 24px 44px; }
     .offline { padding: 10px 24px; }
-    .monat-ueberblick { grid-template-columns: 1fr; }
+    .monat-ueberblick { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- Schmale Bildschirme (Handy): Navigation als Leiste unten ---------- */

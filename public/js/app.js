@@ -10,7 +10,7 @@ import {
 } from './rechner.js';
 import * as fmt from './format.js';
 import * as dienste from './dienste.js';
-import { tacho, kilometerzaehler, kostendiagramm } from './grafik.js';
+import { strasse, tacho, kilometerzaehler, kostendiagramm } from './grafik.js';
 
 const FIREBASE_VERSION = '13.5.0';
 
@@ -397,6 +397,7 @@ function vorherigerMonat(monat) {
 }
 
 {
+    const fahrbahn = strasse($('#ue-strasse'));
     let monat = aktuellerMonat();
     let ersterMonat = monat;
     /** Zuletzt gezeigte Werte: Von dort aus bewegen sich Tachonadel und Zählwerk weiter. */
@@ -415,6 +416,7 @@ function vorherigerMonat(monat) {
                 monat = aktuellerMonat();
                 nadelStand = 0;
                 zaehlerStand = 0;
+                fahrbahn.fahren();
             }
             const [belege, fahrten, preise, einst] = await Promise.all([
                 repo.alleTankbelege(), repo.alleFahrten(), repo.alleTicketpreise(), repo.ladeEinstellungen()]);
@@ -1559,6 +1561,7 @@ async function firebaseStarten() {
 
     const form = $('#anmelde-form');
     const fehler = $('#anmelde-fehler');
+    const fahrbahn = strasse($('#anmelde-strasse'));
 
     /** Knöpfe sperren, solange die Anfrage läuft, damit kein zweiter Klick dazwischenkommt. */
     async function anfrage(aktion, erfolg = '') {
@@ -1610,6 +1613,7 @@ async function firebaseStarten() {
         if (!benutzer) {
             form.elements.passwort.value = '';
             bereichZeigen('anmeldung');
+            fahrbahn.fahren(5200, 20);
             return;
         }
         ladenAnzeigen('Deine Fahrten werden geladen …');
