@@ -55,6 +55,17 @@ export function monat(m) {
     return `${MONATSNAMEN[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
 }
 
+/** „2026-11“ → „Nov“ */
+export function monatName(m) {
+    return MONATSNAMEN[Number(m.slice(5, 7)) - 1].slice(0, 3);
+}
+
+/** „2026-12-08“ → „Di, 08.12.“ – für Listen, in denen Monat und Jahr schon darüber stehen */
+export function tag(d) {
+    const wochentag = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(d + 'T12:00:00Z').getUTCDay()];
+    return `${wochentag}, ${d.slice(8, 10)}.${d.slice(5, 7)}.`;
+}
+
 /** „2026-11“ → „11/26“ */
 export function monatKurz(m) {
     return `${m.slice(5, 7)}/${m.slice(2, 4)}`;
@@ -76,8 +87,10 @@ export function optionaleZahlLesen(text, name) {
     return (text ?? '').trim() === '' ? 0 : zahlLesen(text, name);
 }
 
+/** Ganze Zahl, auch mit Tausenderpunkt: „151.546“ ist ein km-Stand und nicht 151,546. */
 export function ganzzahlLesen(text, name) {
-    const n = zahlLesen(text, name);
+    const t = (text ?? '').trim();
+    const n = zahlLesen(/^\d{1,3}(\.\d{3})+$/.test(t) ? t.replaceAll('.', '') : t, name);
     if (!Number.isInteger(n)) throw new Error(name + ' muss eine ganze Zahl sein');
     return n;
 }

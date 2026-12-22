@@ -1,5 +1,5 @@
 /* TachoSpar – Design „Ocean tide“ auf dunklem Grund.
-   Türkis = Auto, Indigo = Zug/Ticket, Verlauf Türkis → Indigo als Horizont in der Hauptkarte. */
+   Türkis = Auto, Indigo = Zug/Ticket, Abendsonne = was du tatsächlich zahlst, Grün (aus dem Logo) = lohnt sich. */
 
 :root {
     color-scheme: dark;
@@ -17,26 +17,23 @@
 
     /* Farbschema Ocean tide */
     --tuerkis: #00d1d1;
-    --teal: #00adad;
-    --tief: #005c5c;
     --indigo: #4052d6;
     --indigo-hell: #8c98ff;   /* Indigo, gut lesbar auf Dunkel */
-    --horizont: linear-gradient(135deg, #009a9a 0%, #0b7f9e 45%, #3a47c8 100%);
-    --knopf: linear-gradient(135deg, #00d1d1 0%, #4052d6 100%);
+    --himmel: linear-gradient(120deg, #00737a 0%, #0a5f8c 48%, #3f49bd 100%);
+    --knopf: linear-gradient(120deg, #00828a 0%, #4052d6 100%);   /* so dunkel, dass weiße Schrift gut lesbar ist */
 
     /* Meldungen */
     --rot: #ff7a8a;
     --gelb: #ffcc66;
-    --gruen: #3ee6a8;
+    --gruen: #2fdc95;
 
-    /* Diagramm: Tatsächlich, Nur Auto, Nur Zug */
-    --reihe-1: #e8fbfb;
-    --reihe-2: #00d1d1;
-    --reihe-3: #7f8cff;
+    /* Diagramm: Tatsächlich, Nur Auto, Nur Zug – auch bei Farbfehlsichtigkeit unterscheidbar (geprüft) */
+    --reihe-1: #d58545;
+    --reihe-2: #00adad;
+    --reihe-3: #7480f0;
 
     --radius: 20px;
     --radius-klein: 12px;
-    --schatten: 0 10px 40px rgba(0, 0, 0, 0.35);
     --schrift: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
 }
 
@@ -51,23 +48,39 @@ body {
     font-size: 15px;
     line-height: 1.45;
     color: var(--text);
-    background:
-        radial-gradient(1200px 600px at 0% -10%, rgba(0, 209, 209, 0.16), transparent 60%),
-        radial-gradient(900px 600px at 110% 110%, rgba(64, 82, 214, 0.22), transparent 60%),
-        var(--grund);
-    background-attachment: fixed;
+    background: var(--grund);
     -webkit-font-smoothing: antialiased;
 }
 
-h1 { font-size: 28px; line-height: 1.15; margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+/* Lichtschein im Hintergrund als eigene Ebene: muss beim Scrollen nicht neu gezeichnet werden */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+        radial-gradient(1200px 600px at 0% -10%, rgba(0, 209, 209, 0.16), transparent 60%),
+        radial-gradient(900px 600px at 110% 110%, rgba(64, 82, 214, 0.22), transparent 60%);
+}
+
+h1 { font-size: 28px; line-height: 1.15; margin: 0; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+h1:focus { outline: none; }
 h2 { font-size: 17px; margin: 8px 0 0; font-weight: 650; letter-spacing: -0.01em; }
 
-a { color: var(--tuerkis); }
+.symbolvorrat { position: absolute; }
+.symbol, .symbolvorrat {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex: none;
+}
 
-.hinweis { color: var(--text-leise); margin: 0; }
+.hinweis { color: var(--text-leise); margin: 0; text-wrap: pretty; }
 .hinweis.klein { font-size: 12.5px; }
-.fehler { color: var(--rot); margin: 0; min-height: 1em; }
-.mehrzeilig { white-space: pre-line; }
+.fehler { color: var(--rot); margin: 0; min-height: 1.45em; }
+.mehrzeilig { white-space: pre-line; margin: 0; }
 .ueberzeile {
     margin: 0;
     color: var(--tuerkis);
@@ -79,6 +92,7 @@ a { color: var(--tuerkis); }
 
 /* Hinweis als dezenter Kasten; leer = unsichtbar */
 .hinweis-box {
+    margin: 0;
     border: 1px solid rgba(255, 204, 102, 0.35);
     background: rgba(255, 204, 102, 0.08);
     color: #ffe2a8;
@@ -88,18 +102,36 @@ a { color: var(--tuerkis); }
 .hinweis-box:empty { display: none; }
 
 details.erklaerung { color: var(--text-leise); }
-details.erklaerung summary { cursor: pointer; color: var(--tuerkis); width: fit-content; }
-details.erklaerung p { margin: 8px 0 0; }
+details.erklaerung summary { cursor: pointer; color: var(--tuerkis); width: fit-content; border-radius: 6px; }
+details.erklaerung p { margin: 8px 0 0; max-width: 75ch; }
 
-/* ---------- Grundgerüst ---------- */
+:focus-visible { outline: 2px solid var(--tuerkis); outline-offset: 2px; }
+
+/* ---------- Laden: Nadel schlägt aus, bis die Daten da sind ---------- */
 
 .vollbild {
+    position: relative;
     min-height: 100vh;
+    min-height: 100dvh;
     display: grid;
     place-items: center;
     padding: 20px;
     color: var(--text-leise);
 }
+
+.lader { display: grid; justify-items: center; gap: 14px; text-align: center; max-width: 340px; }
+.lader p { margin: 0; }
+.lader-bogen { fill: none; stroke: var(--rand-stark); stroke-width: 7; stroke-linecap: round; }
+.lader-nadel { fill: var(--text); transform-origin: 60px 62px; animation: suchen 1.6s ease-in-out infinite alternate; }
+.lader circle { fill: var(--gruen); }
+.steht .lader-nadel { animation: none; transform: rotate(-78deg); }
+
+@keyframes suchen {
+    from { transform: rotate(-78deg); }
+    to { transform: rotate(64deg); }
+}
+
+/* ---------- Grundgerüst ---------- */
 
 #app {
     display: grid;
@@ -117,7 +149,6 @@ details.erklaerung p { margin: 8px 0 0; }
     gap: 4px;
     background: rgba(2, 14, 17, 0.55);
     border-right: 1px solid var(--rand);
-    backdrop-filter: blur(16px);
 }
 
 .app-titel {
@@ -129,20 +160,10 @@ details.erklaerung p { margin: 8px 0 0; }
     letter-spacing: -0.01em;
     padding: 0 10px 22px;
 }
-.app-titel .logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
-    box-shadow: 0 0 22px rgba(0, 204, 106, 0.3);
-}
-.anmelde-logo {
-    width: 72px;
-    height: 72px;
-    border-radius: 16px;
-    box-shadow: 0 0 40px rgba(0, 204, 106, 0.3);
-}
+.app-titel .logo { border-radius: 8px; box-shadow: 0 0 22px rgba(0, 204, 106, 0.3); }
+.anmelde-logo { border-radius: 16px; box-shadow: 0 0 40px rgba(0, 204, 106, 0.3); }
 
-.nav-knopf {
+.seitenleiste .nav-knopf {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -152,18 +173,10 @@ details.erklaerung p { margin: 8px 0 0; }
     text-align: left;
     padding: 11px 12px;
     border-radius: 14px;
-    cursor: pointer;
-    font: inherit;
     font-weight: 550;
-    transition: background .15s, color .15s;
 }
-.nav-knopf svg { width: 20px; height: 20px; flex: none; }
 .seitenleiste .nav-knopf:hover { background: var(--flaeche-stark); color: var(--text); }
-.seitenleiste .nav-knopf.aktiv {
-    background: rgba(0, 209, 209, 0.12);
-    color: var(--tuerkis);
-    box-shadow: inset 3px 0 0 var(--tuerkis);
-}
+.seitenleiste .nav-knopf.aktiv { background: rgba(0, 209, 209, 0.12); color: var(--tuerkis); }
 
 .konto {
     margin-top: auto;
@@ -173,10 +186,17 @@ details.erklaerung p { margin: 8px 0 0; }
     display: flex;
     flex-direction: column;
     gap: 4px;
-    word-break: break-all;
+    overflow-wrap: anywhere;
 }
 
 main { min-width: 0; }
+
+.offline {
+    margin: 0;
+    padding: 10px 36px;
+    background: rgba(255, 204, 102, 0.12);
+    color: #ffe2a8;
+}
 
 .seite {
     padding: 32px 36px 48px;
@@ -189,7 +209,6 @@ main { min-width: 0; }
 
 @keyframes einblenden {
     from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: none; }
 }
 
 .seitenkopf { display: flex; flex-direction: column; gap: 6px; }
@@ -201,6 +220,12 @@ main { min-width: 0; }
     gap: 16px;
     flex-wrap: wrap;
 }
+
+/* ‹ Dezember 2026 › */
+.monatswahl { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.monatswahl button { padding: 7px; border-color: transparent; background: transparent; color: var(--tuerkis); display: grid; }
+.monatswahl button:disabled { opacity: .25; }
+.monatswahl .ueberzeile { min-width: 142px; text-align: center; }
 
 /* ---------- Karten ---------- */
 
@@ -219,7 +244,6 @@ main { min-width: 0; }
     flex-direction: column;
     gap: 6px;
     min-width: 0;
-    backdrop-filter: blur(12px);
 }
 
 .karte-titel {
@@ -229,65 +253,149 @@ main { min-width: 0; }
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
-.karte-wert { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.karte-wert { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.karte-wert.gut { color: var(--gruen); }
+.karte-wert.vielleicht { color: var(--gelb); }
 
-/* Hauptkarte mit Horizont-Verlauf */
+/* ---------- Hauptkarte: Küstenstraße in der Abenddämmerung ---------- */
+
 .held {
     position: relative;
     overflow: hidden;
     border-radius: 28px;
-    padding: 28px 30px;
-    background: var(--horizont);
-    box-shadow: 0 20px 60px rgba(0, 140, 170, 0.25);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    background: var(--himmel);
+    box-shadow: 0 20px 60px rgba(0, 120, 160, 0.22);
     color: white;
 }
-.held::after {
-    /* Wellen am unteren Rand – der Horizont */
-    content: "";
-    position: absolute;
-    inset: auto -10% -40px -10%;
-    height: 120px;
-    background:
-        radial-gradient(60% 60px at 30% 100%, rgba(255, 255, 255, 0.16), transparent 70%),
-        radial-gradient(50% 50px at 80% 100%, rgba(255, 255, 255, 0.10), transparent 70%);
-    pointer-events: none;
+.held-inhalt {
+    position: relative;
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
 }
-.held .karte-titel { color: rgba(255, 255, 255, 0.8); }
+.landschaft { position: absolute; pointer-events: none; }
+.landschaft svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.held .landschaft {
+    inset: 0 0 0 auto;
+    width: min(100%, 700px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 12%, #000 50%);
+    mask-image: linear-gradient(90deg, transparent 12%, #000 50%);
+}
+.held .karte-titel { color: rgba(255, 255, 255, 0.86); }
+.held .hinweis { color: rgba(255, 255, 255, 0.86); max-width: 44ch; }
 .held .gross {
     font-size: clamp(34px, 6vw, 52px);
     font-weight: 750;
     letter-spacing: -0.03em;
     line-height: 1.05;
+}
+.held .knopfreihe { margin-top: 8px; }
+.held button { background: rgba(4, 40, 58, 0.45); border-color: rgba(255, 255, 255, 0.42); color: white; }
+.held button:hover:not(:disabled) { background: rgba(4, 40, 58, 0.65); }
+.held button.weiss { background: white; color: #0b3a52; border-color: white; }
+.held button.weiss:hover:not(:disabled) { background: #dff6f6; }
+
+/* Woraus sich die Kosten zusammensetzen */
+.teile { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.teile li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px 5px 9px;
+    border-radius: 99px;
+    background: rgba(4, 40, 58, 0.45);
+    font-size: 14px;
+}
+
+/* ---------- Tacho, Anteil, Kilometerzähler ---------- */
+
+.bento {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 14px;
+}
+.tacho-karte { grid-row: span 2; align-items: center; text-align: center; }
+.tacho-karte .karte-titel { align-self: flex-start; }
+.tacho-karte .hinweis { max-width: 40ch; }
+#ue-tacho { width: min(100%, 300px); }
+#ue-tacho:empty { display: none; }
+/* Ohne Tacho (Semesterticket, kein Ticketpreis) drei gleiche Karten nebeneinander */
+.bento:has(#ue-tacho:empty) { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); grid-template-rows: none; }
+.bento:has(#ue-tacho:empty) .tacho-karte { grid-row: auto; align-items: flex-start; text-align: left; }
+.tacho { display: block; width: 100%; height: auto; --stand: var(--indigo-hell); }
+.tacho.vielleicht { --stand: var(--gelb); }
+.tacho.lohnt { --stand: var(--gruen); }
+.tacho .zone, .tacho .stand { fill: none; stroke-width: 12; }
+.tacho .zone { stroke: rgba(140, 152, 255, 0.2); }
+.tacho .zone.vielleicht { stroke: rgba(255, 204, 102, 0.34); }
+.tacho .zone.lohnt { stroke: rgba(47, 220, 149, 0.34); }
+.tacho .stand { stroke: var(--stand); stroke-dasharray: 100; animation: fuellen 1.1s cubic-bezier(.3, .8, .3, 1); }
+.tacho .skala path { stroke: var(--text-leise); stroke-width: 1.4; opacity: .7; }
+.tacho .skala text { fill: var(--text-leise); font-size: 10.5px; text-anchor: middle; }
+.tacho .nadel {
+    fill: var(--text);
+    transform-origin: 120px 112px;
+    transform: rotate(var(--winkel));
+    animation: ausschlagen 1.2s cubic-bezier(.3, 1.45, .5, 1);
+}
+.tacho .nabe { fill: #0d3138; stroke: var(--stand); stroke-width: 3; }
+.tacho .zahl { fill: var(--text); font-size: 25px; font-weight: 750; text-anchor: middle; letter-spacing: -0.02em; }
+.tacho .einheit { fill: var(--text-leise); font-size: 11px; text-anchor: middle; }
+
+@keyframes ausschlagen { from { transform: rotate(var(--von)); } }
+@keyframes fuellen { from { stroke-dashoffset: 100; } }
+
+.anteil { display: flex; gap: 28px; margin: 4px 0 8px; }
+.anteil > div { display: flex; align-items: center; gap: 10px; }
+.anteil .symbol { color: var(--tuerkis); }
+.anteil > div + div .symbol { color: var(--indigo-hell); }
+.anteil strong { display: block; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.anteil small { color: var(--text-leise); font-size: 13px; }
+
+.balken { display: flex; gap: 2px; height: 8px; border-radius: 99px; overflow: hidden; margin-bottom: 2px; }
+.balken span { flex: 1 1 0; }
+.balken .auto { background: var(--reihe-2); }
+.balken .zug { background: var(--reihe-3); }
+
+/* Zählwerk wie im Auto: jede Ziffer rollt von der vorigen Stellung (--von) zur neuen (--z) */
+.zaehler { display: inline-flex; align-items: center; gap: 3px; margin: 4px 0 6px; }
+.walze {
+    position: relative;
+    width: 28px;
+    height: 40px;
+    overflow: hidden;
+    border-radius: 7px;
+    background: #020c0e;
+    border: 1px solid var(--rand);
+}
+.walze.tausend { margin-left: 6px; }
+.walze::after { /* Wölbung der Walze */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(rgba(2, 12, 14, 0.85), transparent 32%, transparent 68%, rgba(2, 12, 14, 0.85));
+}
+.walze > span {
+    display: block;
+    transform: translateY(calc(var(--z) * -10%));
+    animation: rollen calc(.7s + var(--n) * .12s) cubic-bezier(.25, .9, .3, 1);
+}
+.walze i {
+    display: block;
+    height: 38px;
+    line-height: 38px;
+    text-align: center;
+    font-style: normal;
+    font-size: 23px;
+    font-weight: 650;
     font-variant-numeric: tabular-nums;
 }
-.held .hinweis { color: rgba(255, 255, 255, 0.85); }
-.held .knopfreihe { margin-top: 10px; position: relative; z-index: 1; }
-.held button {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: white;
-}
-.held button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.26); }
-.held button.weiss { background: white; color: #0b3a52; border-color: white; }
-.held button.weiss:hover:not(:disabled) { background: #e8fbfb; }
+.zaehler .einheit { margin-left: 8px; color: var(--text-leise); }
 
-/* Fortschrittsbalken Auto / Zug */
-.balken {
-    display: flex;
-    height: 10px;
-    border-radius: 99px;
-    overflow: hidden;
-    background: var(--flaeche-stark);
-    margin-top: 4px;
-}
-.balken .auto { background: var(--tuerkis); transition: width .4s ease; }
-.balken .zug { background: var(--indigo-hell); flex: 1; }
-.balken-legende { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-leise); }
-.balken-legende .auto { color: var(--tuerkis); }
-.balken-legende .zug { color: var(--indigo-hell); }
+@keyframes rollen { from { transform: translateY(calc(var(--von) * -10%)); } }
 
 /* ---------- Eingaben ---------- */
 
@@ -301,22 +409,22 @@ input:not([type=checkbox]):not([type=radio]), select {
     color: var(--text);
     min-width: 0;
     width: 100%;
+    font-size: 15px;
     transition: border-color .15s, box-shadow .15s, background .15s;
 }
-input::placeholder { color: rgba(147, 183, 186, 0.6); }
+input::placeholder { color: rgba(147, 183, 186, 0.75); }
 select option { background: #0a2a2f; color: var(--text); }
 
-input:focus, select:focus { outline: none; border-color: var(--tuerkis); box-shadow: 0 0 0 4px rgba(0, 209, 209, 0.18); background: rgba(255, 255, 255, 0.07); }
-button:focus-visible { outline: 2px solid var(--tuerkis); outline-offset: 2px; }
+input:not([type=checkbox]):not([type=radio]):focus, select:focus {
+    outline: none;
+    border-color: var(--tuerkis);
+    box-shadow: 0 0 0 4px rgba(0, 209, 209, 0.18);
+    background: rgba(255, 255, 255, 0.07);
+}
 
 input[type=checkbox], input[type=radio] { accent-color: var(--tuerkis); width: 17px; height: 17px; }
 
-.check {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-}
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 
 button {
     padding: 9px 18px;
@@ -327,7 +435,7 @@ button {
     cursor: pointer;
     white-space: nowrap;
     font-weight: 550;
-    transition: background .15s, transform .1s, box-shadow .15s;
+    transition: background .15s, transform .1s, box-shadow .15s, color .15s;
 }
 button:hover:not(:disabled) { background: var(--flaeche-stark); }
 button:active:not(:disabled) { transform: scale(0.98); }
@@ -337,41 +445,25 @@ button.primaer {
     border-color: transparent;
     color: white;
     font-weight: 650;
-    box-shadow: 0 6px 24px rgba(0, 180, 200, 0.28);
+    box-shadow: 0 6px 24px rgba(0, 180, 200, 0.26);
 }
 button.primaer:hover:not(:disabled) { background: var(--knopf); box-shadow: 0 8px 30px rgba(0, 200, 220, 0.42); }
 button.gefahr { color: var(--rot); border-color: rgba(255, 122, 138, 0.35); }
-button.link { border: 0; background: none; padding: 0; color: var(--tuerkis); text-align: left; border-radius: 0; }
+button.link { border: 0; background: none; padding: 0; color: var(--tuerkis); text-align: left; border-radius: 4px; }
 button.link.hell { color: var(--text-leise); text-decoration: underline; }
-button.klein { padding: 4px 12px; font-size: 13px; }
+button.klein { padding: 5px 13px; font-size: 13px; }
+
+.speichert button[type=submit] { opacity: .6; cursor: progress; }
 
 .knopfreihe { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .knopfreihe.ende { justify-content: flex-end; }
 .luecke { flex: 1; }
 
-/* Klassisches Formular (Tankbeleg, Einstellungen): Beschriftung links, Feld rechts */
-.formular {
-    background: var(--flaeche);
-    border: 1px solid var(--rand);
-    border-radius: var(--radius);
-    padding: 22px;
-    display: grid;
-    grid-template-columns: max-content minmax(0, 560px);
-    gap: 12px 16px;
-    align-items: center;
-}
-.formular > label:not(.check) { display: contents; color: var(--text-leise); }
-.formular > .check,
-.formular > .knopfreihe,
-.formular > .hinweis,
-.formular > select { grid-column: 2; }
-
-.zeile { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; }
-.zeile input { flex: 1 1 140px; }
-.zeile input.kurz { flex: 0 1 180px; }
+.zeile { display: flex; gap: 8px; align-items: center; }
+.zeile input { flex: 1 1 120px; }
 
 /* Datumsfeld TT.MM.JJJJ mit Kalender-Knopf; das echte Datumsfeld bleibt unsichtbar unter dem Knopf */
-.datum-feld { position: relative; display: flex; gap: 8px; max-width: 240px; }
+.datum-feld { position: relative; display: flex; gap: 8px; }
 .datum-feld input[data-datum] { flex: 1; }
 .datum-feld input[type=date] {
     position: absolute;
@@ -382,9 +474,25 @@ button.klein { padding: 4px 12px; font-size: 13px; }
     opacity: 0;
     pointer-events: none;
 }
-.datum-feld button { padding: 6px 11px; display: inline-flex; align-items: center; color: var(--text-leise); border-radius: var(--radius-klein); }
+.datum-feld button { padding: 6px 12px; display: inline-flex; align-items: center; color: var(--text-leise); border-radius: var(--radius-klein); }
 
-/* ---------- Schnelleintrag Fahrt ---------- */
+/* Häufige Werte zum Antippen */
+.schnellwahl { display: flex; flex-wrap: wrap; gap: 6px; }
+.schnellwahl:empty { display: none; }
+.schnellwahl button { padding: 5px 13px; font-size: 13.5px; color: var(--text-leise); border-color: var(--rand); }
+.schnellwahl button.aktiv { color: var(--tuerkis); border-color: rgba(0, 209, 209, 0.55); background: rgba(0, 209, 209, 0.1); }
+
+.felder {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+}
+.felder.eine { grid-template-columns: 1fr; }
+.felder label:not(.check, .gross-feld) { display: flex; flex-direction: column; gap: 6px; color: var(--text-leise); font-size: 13.5px; }
+.feld { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.felder > .breit { grid-column: 1 / -1; }
+
+/* ---------- Schnelleintrag Fahrt und Tanken ---------- */
 
 .eintrag {
     background: var(--flaeche);
@@ -394,8 +502,10 @@ button.klein { padding: 4px 12px; font-size: 13px; }
     display: flex;
     flex-direction: column;
     gap: 20px;
-    backdrop-filter: blur(12px);
+    transition: border-color .2s;
 }
+.eintrag.bearbeitet { border-color: rgba(0, 209, 209, 0.55); }
+.eintrag .knopfreihe button.primaer { padding: 13px 30px; font-size: 16px; }
 
 /* Große Kacheln Auto / Zug */
 .wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -415,7 +525,7 @@ button.klein { padding: 4px 12px; font-size: 13px; }
     transition: border-color .2s, background .2s, color .2s, box-shadow .2s;
 }
 .wahl-kachel input { position: absolute; opacity: 0; pointer-events: none; }
-.wahl-kachel .symbol {
+.wahl-kachel .symbolfeld {
     width: 46px;
     height: 46px;
     border-radius: 14px;
@@ -423,27 +533,27 @@ button.klein { padding: 4px 12px; font-size: 13px; }
     place-items: center;
     background: var(--flaeche-stark);
     flex: none;
+    transition: background .2s, color .2s;
 }
-.wahl-kachel svg { width: 26px; height: 26px; }
 .wahl-kachel small { display: block; font-size: 12.5px; font-weight: 500; color: var(--text-leise); }
 .wahl-kachel:hover { border-color: var(--rand-stark); }
 .wahl-kachel.auto:has(input:checked) {
     color: var(--text);
     border-color: var(--tuerkis);
     background: rgba(0, 209, 209, 0.1);
-    box-shadow: 0 0 0 4px rgba(0, 209, 209, 0.1), 0 10px 30px rgba(0, 209, 209, 0.12);
+    box-shadow: 0 10px 30px rgba(0, 209, 209, 0.12);
 }
-.wahl-kachel.auto:has(input:checked) .symbol { background: var(--tuerkis); color: #03272b; }
+.wahl-kachel.auto:has(input:checked) .symbolfeld { background: var(--tuerkis); color: #03272b; }
 .wahl-kachel.zug:has(input:checked) {
     color: var(--text);
     border-color: var(--indigo-hell);
     background: rgba(64, 82, 214, 0.16);
-    box-shadow: 0 0 0 4px rgba(64, 82, 214, 0.14), 0 10px 30px rgba(64, 82, 214, 0.18);
+    box-shadow: 0 10px 30px rgba(64, 82, 214, 0.18);
 }
-.wahl-kachel.zug:has(input:checked) .symbol { background: var(--indigo); color: white; }
+.wahl-kachel.zug:has(input:checked) .symbolfeld { background: var(--indigo); color: white; }
 .wahl-kachel:has(input:focus-visible) { outline: 2px solid var(--tuerkis); outline-offset: 2px; }
 
-/* Großes Feld für den Kilometerstand */
+/* Großes Zahlenfeld (Kilometerstand, Betrag, Liter) */
 .gross-feld { display: flex; flex-direction: column; gap: 8px; }
 .feld-titel { color: var(--text-leise); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .gross-feld input.riesig {
@@ -455,22 +565,11 @@ button.klein { padding: 4px 12px; font-size: 13px; }
     font-variant-numeric: tabular-nums;
     max-width: 360px;
 }
-#kmstand-info { min-height: 1.4em; }
+.gross-feld input.riesig::placeholder { color: rgba(147, 183, 186, 0.4); font-weight: 600; }
+#kmstand-info { min-height: 1.45em; }
 #kmstand-info.warnung { color: var(--gelb); }
 #kmstand-info:not(.warnung):not(:empty) { color: var(--tuerkis); font-weight: 600; }
 
-.felder {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 14px;
-}
-.felder > label { display: flex; flex-direction: column; gap: 6px; color: var(--text-leise); font-size: 13.5px; }
-.felder > label.breit { grid-column: 1 / -1; }
-
-.felder > .breit { grid-column: 1 / -1; }
-.felder.zwei { grid-template-columns: 1fr 1fr; }
-
-/* Großes Zahlenfeld mit Einheit (€, l) rechts im Feld */
 .mit-einheit { position: relative; display: block; }
 .mit-einheit input.riesig { width: 100%; max-width: none; padding-right: 52px; }
 .mit-einheit .einheit {
@@ -483,25 +582,10 @@ button.klein { padding: 4px 12px; font-size: 13px; }
     color: var(--text-leise);
     pointer-events: none;
 }
-#literpreis-info { margin-top: -8px; min-height: 1.4em; color: var(--tuerkis); font-weight: 600; }
+#literpreis-info { margin-top: -8px; min-height: 1.45em; color: var(--tuerkis); font-weight: 600; }
 
-/* Abschnitte der Einstellungen als Karten */
-.bereich {
-    background: var(--flaeche);
-    border: 1px solid var(--rand);
-    border-radius: 24px;
-    padding: 22px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    backdrop-filter: blur(12px);
-}
-.bereich-kopf { display: flex; flex-direction: column; gap: 4px; }
-.bereich-kopf h2 { margin: 0; font-size: 18px; }
-.bereich .tabelle-rahmen { background: rgba(0, 0, 0, 0.15); border-radius: 16px; }
-
-/* Schalter für Privatfahrt */
-.schalter { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; width: fit-content; }
+/* Schalter an/aus */
+.schalter { position: relative; display: inline-flex; align-items: center; gap: 12px; cursor: pointer; width: fit-content; }
 .schalter input { position: absolute; opacity: 0; pointer-events: none; }
 .schalter .bahn {
     width: 44px;
@@ -510,7 +594,7 @@ button.klein { padding: 4px 12px; font-size: 13px; }
     background: var(--flaeche-stark);
     border: 1px solid var(--rand-stark);
     position: relative;
-    transition: background .2s;
+    transition: background .2s, border-color .2s;
     flex: none;
 }
 .schalter .bahn::after {
@@ -529,49 +613,26 @@ button.klein { padding: 4px 12px; font-size: 13px; }
 .schalter input:focus-visible + .bahn { outline: 2px solid var(--tuerkis); outline-offset: 2px; }
 .schalter small { color: var(--text-leise); }
 
-.eintrag .knopfreihe button.primaer { padding: 13px 30px; font-size: 16px; }
-button[name=loeschen]:disabled { display: none; }   /* nur beim Bearbeiten eines Eintrags nötig */
-
 /* Umschalter „Nur Pendeln | Mit Privatfahrten“ */
 .umschalter { display: inline-flex; background: var(--flaeche); border: 1px solid var(--rand); border-radius: 999px; padding: 4px; }
 .umschalter button { border: 0; background: transparent; color: var(--text-leise); padding: 7px 16px; }
 .umschalter button.aktiv { background: var(--knopf); color: white; }
 
-/* ---------- Tabellen und Listen ---------- */
-
-.tabelle-rahmen {
+/* Abschnitte der Einstellungen als Karten */
+.bereich {
     background: var(--flaeche);
     border: 1px solid var(--rand);
-    border-radius: var(--radius);
-    overflow: auto;
-    max-height: 520px;
+    border-radius: 24px;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
 }
-.tabelle-rahmen.klein { max-height: 260px; }
+.bereich-kopf { display: flex; flex-direction: column; gap: 4px; }
+.bereich-kopf h2 { margin: 0; font-size: 18px; }
 
-.tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.tabelle th, .tabelle td {
-    padding: 11px 14px;
-    text-align: left;
-    border-bottom: 1px solid rgba(150, 230, 230, 0.07);
-    white-space: nowrap;
-}
-.tabelle th {
-    position: sticky;
-    top: 0;
-    background: #071f23;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-leise);
-    border-bottom-color: var(--rand);
-}
-.tabelle td.leer { color: var(--text-leise); text-align: center; padding: 22px; }
-.tabelle.klickbar tbody tr:not(.leer-zeile) { cursor: pointer; transition: background .12s; }
-.tabelle.klickbar tbody tr:not(.leer-zeile):hover { background: rgba(255, 255, 255, 0.04); }
-.tabelle tbody tr.gewaehlt { background: rgba(0, 209, 209, 0.12) !important; }
+/* ---------- Listen ---------- */
 
-/* Letzte Einträge als Zeilen mit Symbol */
 .liste {
     list-style: none;
     margin: 0;
@@ -580,49 +641,147 @@ button[name=loeschen]:disabled { display: none; }   /* nur beim Bearbeiten eines
     border: 1px solid var(--rand);
     border-radius: var(--radius);
 }
-.liste li {
+.bereich .liste { background: rgba(0, 0, 0, 0.15); border-radius: 16px; }
+.liste .leer { color: var(--text-leise); padding: 14px; text-align: center; }
+.liste .gruppe {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+    flex-wrap: wrap;
+    padding: 16px 12px 6px;
+    font-size: 13.5px;
+    color: var(--text-leise);
+}
+.liste .gruppe strong { color: var(--text); font-size: 15px; font-weight: 650; }
+.liste li:not(.gruppe) + li:not(.gruppe, .mehr) { border-top: 1px solid rgba(150, 230, 230, 0.06); }
+.liste .mehr { padding: 8px; text-align: center; }
+
+.eintragszeile {
     display: flex;
     align-items: center;
     gap: 14px;
+    width: 100%;
     padding: 10px 12px;
+    border: 0;
     border-radius: 14px;
+    background: transparent;
+    text-align: left;
+    white-space: normal;
+    font-weight: 400;
 }
-.liste li + li { border-top: 1px solid rgba(150, 230, 230, 0.06); }
-.liste .chip {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    display: grid;
-    place-items: center;
-    flex: none;
+button.eintragszeile:active:not(:disabled) { transform: none; }
+.eintragszeile.gewaehlt { background: rgba(0, 209, 209, 0.12); }
+.eintragszeile .text { flex: 1; min-width: 0; }
+.eintragszeile .text strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+    line-height: 1.3;
 }
-.liste .chip svg { width: 20px; height: 20px; }
-.liste .chip.auto { background: rgba(0, 209, 209, 0.14); color: var(--tuerkis); }
-.liste .chip.zug { background: rgba(64, 82, 214, 0.22); color: var(--indigo-hell); }
-.liste .chip.tank { background: rgba(255, 204, 102, 0.14); color: var(--gelb); }
-.liste .text { flex: 1; min-width: 0; }
-.liste .text strong { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.liste .text small { color: var(--text-leise); }
-.liste .wert { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eintragszeile .text small { color: var(--text-leise); font-size: 13px; }
+.eintragszeile .wert { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* ---------- Diagramm ---------- */
+.chip { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--flaeche-stark); }
+.chip.auto { background: rgba(0, 209, 209, 0.14); color: var(--tuerkis); }
+.chip.zug, .chip.ticket { background: rgba(64, 82, 214, 0.24); color: var(--indigo-hell); }
+.chip.tank { background: rgba(255, 204, 102, 0.14); color: var(--gelb); }
 
-.diagramm-karte { padding: 18px; }
-#aw-diagramm svg { width: 100%; height: auto; display: block; }
-#aw-diagramm .achse { stroke: rgba(150, 230, 230, 0.25); }
-#aw-diagramm .gitter { stroke: rgba(150, 230, 230, 0.07); }
-#aw-diagramm text { fill: var(--text-leise); font-size: 11px; }
-.legende { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; font-size: 12.5px; color: var(--text-leise); margin-top: 8px; }
-.legende span::before {
+/* ---------- Tabelle (alle Monate) ---------- */
+
+.tabelle-rahmen {
+    background: var(--flaeche);
+    border: 1px solid var(--rand);
+    border-radius: var(--radius);
+    overflow: auto;
+    max-height: 520px;
+}
+.tabelle { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.tabelle th, .tabelle td {
+    padding: 11px 14px;
+    text-align: right;
+    border-bottom: 1px solid rgba(150, 230, 230, 0.07);
+    white-space: nowrap;
+}
+.tabelle th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #071f23;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-leise);
+}
+/* Der Monat bleibt beim seitlichen Wischen stehen */
+.tabelle th:first-child, .tabelle td:first-child { position: sticky; left: 0; text-align: left; background: #0a2327; font-weight: 600; }
+.tabelle th:first-child { z-index: 2; }
+.tabelle tbody tr:last-child td { border-bottom: 0; }
+.tabelle td.leer { color: var(--text-leise); text-align: center; padding: 22px; font-weight: 400; }
+
+/* ---------- Kostendiagramm ---------- */
+
+.diagramm-karte { padding: 18px 20px; gap: 12px; }
+.plot { min-height: 60px; }
+.plot svg { display: block; overflow: visible; }
+.plot .gitter { stroke: rgba(150, 230, 230, 0.08); }
+.plot .achse { stroke: rgba(150, 230, 230, 0.28); }
+.plot text { fill: var(--text-leise); font-size: 12px; font-variant-numeric: tabular-nums; }
+.plot .monat { cursor: pointer; outline: none; }
+.plot .feld { fill: transparent; transition: fill .15s; }
+.plot .monat.gewaehlt .feld { fill: rgba(150, 230, 230, 0.07); }
+.plot .monat.gewaehlt text { fill: var(--text); font-weight: 600; }
+.plot .monat:focus-visible .feld { stroke: var(--tuerkis); stroke-width: 2; }
+
+/* Beträge des gewählten Monats, zugleich die Legende */
+.ablesen { display: grid; gap: 8px; }
+.ablesen dl { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ablesen dt { color: var(--text-leise); font-size: 13.5px; }
+.ablesen dt::before {
     content: "";
     display: inline-block;
     width: 10px;
     height: 10px;
     border-radius: 3px;
-    margin-right: 6px;
+    margin-right: 7px;
     background: var(--farbe);
 }
-.legende span.spanne::before { background: rgba(232, 251, 251, 0.3); }
+.ablesen dd { margin: 2px 0 0; font-weight: 650; font-size: 17px; letter-spacing: -0.01em; }
+
+/* ---------- Kurze Rückmeldung ---------- */
+
+.kurzmeldung {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: calc(100vw - 32px);
+    padding: 11px 20px 11px 12px;
+    border-radius: 18px;
+    background: #0d3138;
+    border: 1px solid var(--rand-stark);
+    box-shadow: 0 14px 44px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 16px);
+    transition: opacity .25s, transform .25s, visibility .25s;
+    pointer-events: none;
+}
+.kurzmeldung.sichtbar { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.kurzmeldung strong, .kurzmeldung small { display: block; line-height: 1.3; }
+.kurzmeldung small { color: var(--text-leise); }
+.kurzmeldung .haken { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--gruen); color: #04261a; }
+.kurzmeldung .haken .symbol { stroke-width: 2.6; stroke-dasharray: 24; }
+.kurzmeldung.sichtbar .haken .symbol { animation: haken .45s .12s ease-out backwards; }
+
+@keyframes haken { from { stroke-dashoffset: 24; } }
 
 /* ---------- Dialoge ---------- */
 
@@ -631,16 +790,19 @@ button[name=loeschen]:disabled { display: none; }   /* nur beim Bearbeiten eines
     border-radius: 24px;
     padding: 0;
     width: min(720px, calc(100vw - 24px));
-    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
     background: #072226;
     color: var(--text);
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }
 .dialog.breit { width: min(880px, calc(100vw - 24px)); }
-.dialog.schmal { width: min(480px, calc(100vw - 24px)); }
+.dialog.schmal { width: min(460px, calc(100vw - 24px)); }
 .dialog::backdrop { background: rgba(1, 10, 12, 0.7); backdrop-filter: blur(4px); }
+.dialog[open] { animation: einblenden .22s ease; }
 .dialog > form { padding: 26px; display: flex; flex-direction: column; gap: 14px; }
 .dialog h1 { font-size: 22px; }
+.dialog h2 { margin: 0; font-size: 19px; }
+.dialog h2:empty { display: none; }
 
 .stationen { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .station { display: grid; grid-template-columns: 28px 1fr auto auto; gap: 8px; align-items: center; }
@@ -651,8 +813,11 @@ button[name=loeschen]:disabled { display: none; }   /* nur beim Bearbeiten eines
 
 /* ---------- Anmeldung ---------- */
 
+#anmeldung { overflow: hidden; background: linear-gradient(180deg, #04161a 0%, #07394a 48%, #2f5f9a 78%); }
+#anmeldung .landschaft { inset: auto 0 0; height: min(58vh, 560px); }
 .anmelde-karte {
-    background: rgba(7, 34, 38, 0.8);
+    position: relative;
+    background: rgba(5, 28, 33, 0.9);
     border: 1px solid var(--rand-stark);
     border-radius: 28px;
     padding: 34px;
@@ -661,16 +826,16 @@ button[name=loeschen]:disabled { display: none; }   /* nur beim Bearbeiten eines
     flex-direction: column;
     gap: 14px;
     color: var(--text);
-    box-shadow: var(--schatten);
-    backdrop-filter: blur(16px);
-}
-.anmelde-karte h1 {
-    background: var(--knopf);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
 .anmelde-karte label { display: flex; flex-direction: column; gap: 6px; color: var(--text-leise); }
+
+/* ---------- Mittlere Breite ---------- */
+
+@media (max-width: 1000px) {
+    .seite { padding: 26px 24px 44px; }
+    .offline { padding: 10px 24px; }
+}
 
 /* ---------- Schmale Bildschirme (Handy): Navigation als Leiste unten ---------- */
 
@@ -679,49 +844,73 @@ button[name=loeschen]:disabled { display: none; }   /* nur beim Bearbeiten eines
 
     .seitenleiste {
         position: fixed;
-        top: auto;
-        bottom: 0;
-        left: 0;
-        right: 0;
+        inset: auto 0 0;
         height: auto;
         z-index: 20;
         flex-direction: row;
-        justify-content: space-around;
         gap: 0;
         padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
         border-right: 0;
         border-top: 1px solid var(--rand);
-        background: rgba(3, 18, 21, 0.9);
+        background: rgba(3, 18, 21, 0.96);
     }
     .app-titel, .konto { display: none; }
-    .nav-knopf {
+    .seitenleiste .nav-knopf {
+        flex: 1;
         flex-direction: column;
         gap: 3px;
-        padding: 7px 4px;
+        padding: 7px 2px;
         font-size: 11px;
-        flex: 1;
         align-items: center;
         border-radius: 12px;
     }
-    .seitenleiste .nav-knopf.aktiv { box-shadow: none; }
 
-    .seite { padding: 22px 16px 110px; gap: 16px; }
+    .seite { padding: 22px 16px calc(104px + env(safe-area-inset-bottom)); gap: 16px; }
+    .offline { padding: 10px 16px; }
     h1 { font-size: 24px; }
 
-    .formular { grid-template-columns: 1fr; padding: 18px; }
-    .formular > * { grid-column: 1 !important; }
-    .formular > label:not(.check) { display: flex; flex-direction: column; gap: 6px; }
+    /* Ab 16 px zoomt das iPhone beim Antippen eines Feldes nicht mehr hinein */
+    input:not([type=checkbox]):not([type=radio]), select { font-size: 16px; }
 
     .eintrag { padding: 18px; border-radius: 24px; }
-    .wahl-kachel { padding: 14px; font-size: 16px; gap: 10px; }
-    .wahl-kachel .symbol { width: 40px; height: 40px; }
-    .gross-feld input.riesig { font-size: 28px; max-width: none; }
     .eintrag .knopfreihe button.primaer { flex: 1; }
-    .felder.zwei { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .mit-einheit input.riesig { font-size: 24px; padding: 12px 40px 12px 14px; }
+    .wahl-kachel { padding: 14px; font-size: 17px; gap: 11px; }
+    .wahl-kachel small { display: none; }
+    .wahl-kachel .symbolfeld { width: 40px; height: 40px; }
+    .gross-feld input.riesig { font-size: 30px; max-width: none; }
+    .felder:not(.zwei) { grid-template-columns: 1fr; }
+    .felder.zwei { gap: 10px; }
+    .mit-einheit input.riesig { font-size: 24px; padding: 12px 36px 12px 14px; }
     .mit-einheit .einheit { right: 14px; font-size: 18px; }
     .bereich { padding: 18px; }
 
-    .held { padding: 22px; border-radius: 24px; }
-    .station { grid-template-columns: 22px 1fr auto auto; }
+    /* Landschaft als Streifen unter den Knöpfen */
+    .held { border-radius: 24px; }
+    .held-inhalt { padding: 22px 20px 118px; }
+    .held .landschaft { inset: auto 0 0; width: auto; height: 172px; -webkit-mask-image: linear-gradient(transparent, #000 44%); mask-image: linear-gradient(transparent, #000 44%); }
+    .held .gross { font-size: clamp(30px, 9.4vw, 44px); }
+    .teile { gap: 6px; }
+    .teile li { font-size: 13px; padding: 4px 10px 4px 8px; gap: 5px; }
+
+    .bento, .bento:has(#ue-tacho:empty) { grid-template-columns: 1fr; grid-template-rows: none; }
+    .tacho-karte { grid-row: auto; }
+    .umschalter { display: flex; width: 100%; }
+    .umschalter button { flex: 1; padding: 7px 10px; }
+    .diagramm-karte { padding: 16px 14px; }
+    .ablesen dl { grid-template-columns: 1fr; gap: 4px; }
+    .ablesen dl > div { display: flex; justify-content: space-between; align-items: baseline; }
+    .ablesen dd { margin: 0; font-size: 16px; }
+    .tabelle th, .tabelle td { padding: 10px 12px; }
+
+    .kurzmeldung { bottom: calc(82px + env(safe-area-inset-bottom)); width: max-content; }
+    .dialog > form { padding: 20px 18px; }
+    .station { grid-template-columns: 20px 1fr auto auto; }
+    .station button { padding: 9px 13px; }
+    .anmelde-karte { padding: 26px 22px; }
+}
+
+/* ---------- Gerät verlangt weniger Bewegung ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

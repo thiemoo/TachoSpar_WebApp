@@ -18,9 +18,13 @@ eine Webadresse braucht. `server.py` ist `python -m http.server` mit `Cache-Cont
 
 ## Design
 
-„Ocean tide“ auf dunklem Grund: Türkis `#00D1D1` für Auto, Indigo `#4052D6` für Zug und Ticket, `#00ADAD` und
-`#005C5C` für Abstufungen, Verlauf Türkis → Indigo als Horizont in der Hauptkarte. Alle Farben stehen als
-Variablen oben in `public/css/style.css`. Auf dem Handy liegt die Navigation unten.
+„Ocean tide“ auf dunklem Grund: Türkis für Auto, Indigo für Zug und Ticket, Abendsonne (Orange) für das, was man
+tatsächlich zahlt, Grün aus dem Logo für „lohnt sich“. Alle Farben stehen als Variablen oben in
+`public/css/style.css`. Weiße Schrift auf Knöpfen und Hauptkarte hat mindestens 4,5:1 Kontrast, die drei
+Diagrammfarben sind auch bei Farbfehlsichtigkeit unterscheidbar.
+
+Küstenstraße, Tacho, Zählwerk und Diagramm zeichnet `public/js/grafik.js` als SVG, ohne Bibliothek. Sie bewegen
+sich einmal beim Öffnen und bleiben still, wenn das Gerät „weniger Bewegung“ verlangt.
 
 - Tests der Rechenlogik: <http://localhost:8000/tests/>
 - Testmodus ohne Firebase: <http://localhost:8000/?lokal> – Daten nur im Browser, die Cloud-Daten bleiben unberührt
@@ -38,6 +42,10 @@ Variablen oben in `public/css/style.css`. Auf dem Handy liegt die Navigation unt
 Die Werte in `firebase-config.js` sind nicht geheim; geschützt werden die Daten durch die Regeln und die Anmeldung.
 
 ### Datenaufbau in Firestore
+
+Die App beobachtet alle Sammlungen (`onSnapshot`) und hält sie im Speicher: Seitenwechsel lesen nichts neu, und
+Änderungen von einem anderen Gerät erscheinen von selbst. Eine Kopie liegt auf dem Gerät, damit Einträge ohne Netz
+nicht verloren gehen; beim Abmelden wird sie gelöscht.
 
 Gleich nutzbar für eine spätere Android-App (Datum immer als Text `JJJJ-MM-TT`):
 
@@ -89,11 +97,13 @@ die Tacho-Differenz ergeben.
 | `public/index.html`            | alle Ansichten und Dialoge                                               |
 | `public/css/style.css`         | Aussehen, auch fürs Handy                                                |
 | `public/js/rechner.js`         | Rechenlogik (Kostenrechner, Monatsauswertung, km-Stand)                  |
-| `public/js/speicher.js`        | Datenzugriff: Firestore oder localStorage                                |
+| `public/js/speicher.js`        | Datenzugriff: Firestore (live) oder localStorage, Sicherung prüfen       |
+| `public/js/grafik.js`          | Küstenstraße, Tacho, Zählwerk und Kostendiagramm                         |
 | `public/js/dienste.js`         | OpenStreetMap (Ortssuche, Autostrecke) und Transitous (Bahnstrecke)      |
 | `public/js/format.js`          | Zahlen, Beträge, Datum auf Deutsch                                       |
 | `public/js/app.js`             | Oberfläche, Navigation, Anmeldung                                        |
 | `public/js/firebase-config.js` | Zugangsdaten des Firebase-Projekts                                       |
-| `public/tests/`                | Tests der Rechenlogik (im Browser öffnen)                                |
+| `public/manifest.webmanifest`  | Name und Symbol, wenn man die App auf dem Startbildschirm ablegt         |
+| `public/tests/`                | Tests von Rechenlogik und Datenzugriff (im Browser öffnen)               |
 | `entwicklung/server.py`        | lokaler Webserver ohne Zwischenspeicher (für `App starten.bat`)          |
 | `entwicklung/firestore.rules`  | Sicherheitsregeln: jeder Benutzer nur seine Daten                        |

@@ -13,6 +13,11 @@
 <body>
 <h1 id="ergebnis">Tests laufen …</h1>
 <ul id="liste"></ul>
-<script type="module" src="rechner.test.js"></script>
+<script type="module">
+    import './rechner.test.js';
+    import './speicher.test.js';
+    import { ausfuehren } from './lauf.js';
+    ausfuehren();
+</script>
 </body>
 </html>

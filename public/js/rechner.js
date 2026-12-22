@@ -92,11 +92,13 @@ export function aktuellerKmStand(fahrten, belege) {
  * eingetragen ist: ihre km stecken in der Differenz mit drin (bei einem Tankbeleg auch die vom selben Tag).
  *
  * @param ohneId Fahrt, die gerade bearbeitet wird – zählt weder als Ausgangspunkt noch als Fahrt dazwischen
+ * @param neu    km-Stand am Ende der neuen Fahrt, falls bekannt: Fahrten vom selben Tag mit höherem Stand kamen
+ *               danach und scheiden als Ausgangspunkt aus (sonst ergäbe die erste von zwei Fahrten minus-km)
  * @returns {{kmStand, datum, quelle: 'Fahrt' | 'Tankbeleg', ohneKmStand: number} | null}
  */
-export function kmStandVorFahrt(fahrten, belege, datum, ohneId = null) {
+export function kmStandVorFahrt(fahrten, belege, datum, ohneId = null, neu = null) {
     const { ausFahrten, ausBelegen } = kmStaende(fahrten, belege, ohneId);
-    const f = neuester(ausFahrten.filter(s => s.datum <= datum));
+    const f = neuester(ausFahrten.filter(s => s.datum < datum || (s.datum === datum && (neu === null || s.kmStand < neu))));
     const b = neuester(ausBelegen.filter(s => s.datum <= datum));
     let start = f ?? b;
     if (f && b && b.datum > f.datum && b.datum < datum) start = b;
@@ -115,10 +117,17 @@ export function kmStandVorFahrt(fahrten, belege, datum, ohneId = null) {
  * @returns {{start, seitStart: number, km: number} | null} km ≤ 0 heißt: passt nicht (Tippfehler?)
  */
 export function streckeAusKmStand(neu, fahrten, belege, datum, ohneId = null) {
-    const start = kmStandVorFahrt(fahrten, belege, datum, ohneId);
+    const start = kmStandVorFahrt(fahrten, belege, datum, ohneId, neu);
     if (!start) return null;
     const seitStart = neu - start.kmStand;
     return { start, seitStart, km: Math.round((seitStart - start.kmOhneStand) * 10) / 10 };
+}
+
+/** Gespeicherter Ort für den Routenrechner. */
+export function ort({ id = null, name, adresse = '', lat, lon }) {
+    if (!(name ?? '').trim()) throw new Error('Name fehlt');
+    const k = koordinate(lat, lon);
+    return { id, name: name.trim(), adresse: adresse ?? '', lat: k.lat, lon: k.lon };
 }
 
 export function ticketpreis({ id = null, gueltigAb, preisEur }) {
@@ -500,8 +509,8 @@ const ERDRADIUS_KM = 6371.0;
 const rad = g => g * Math.PI / 180;
 
 export function koordinate(lat, lon) {
-    if (lat < -90 || lat > 90) throw new Error('Breitengrad außerhalb -90..90: ' + lat);
-    if (lon < -180 || lon > 180) throw new Error('Längengrad außerhalb -180..180: ' + lon);
+    if (!(lat >= -90 && lat <= 90)) throw new Error('Breitengrad außerhalb -90..90: ' + lat);
+    if (!(lon >= -180 && lon <= 180)) throw new Error('Längengrad außerhalb -180..180: ' + lon);
     return { lat, lon };
 }
 

@@ -1,26 +1,13 @@
 // Die Tests aus core/src/test (KostenrechnerTest, PendelVergleichTest, KmStandPruefungTest, PolylineTest,
-// OrtstrefferTest), übertragen auf JavaScript. Im Browser öffnen: http://localhost:8000/tests/ (Server mit --directory public)
+// OrtstrefferTest), übertragen auf JavaScript. Im Browser öffnen: http://localhost:8000/tests/
 
 import {
     Kostenrechner, kostenspanne, Grundlage, STANDARD_EINSTELLUNGEN, einstellungen, tankbeleg, fahrt, ticketpreis,
     pruefeKmStand, kmStandVorFahrt, streckeAusKmStand, aktuellerKmStand, dekodierePolyline, polylineLaengeKm, luftlinieKm, nachEntfernung, koordinate,
 } from '../js/rechner.js';
-import { zahlLesen, euro, datumLesen } from '../js/format.js';
+import { zahlLesen, ganzzahlLesen, euro, datumLesen, tag } from '../js/format.js';
 import { leseStrecke, typischeAbfahrt } from '../js/dienste.js';
-
-const tests = [];
-const test = (name, fn) => tests.push([name, fn]);
-const EPS = 1e-9;
-
-function gleich(erwartet, ist, eps = 0) {
-    const ok = typeof erwartet === 'number' ? Math.abs(erwartet - ist) <= eps : JSON.stringify(erwartet) === JSON.stringify(ist);
-    if (!ok) throw new Error(`erwartet ${JSON.stringify(erwartet)}, war ${JSON.stringify(ist)}`);
-}
-function wahr(b, text = 'erwartet true') { if (!b) throw new Error(text); }
-function wirft(fn) {
-    try { fn(); } catch { return; }
-    throw new Error('erwartet Fehler');
-}
+import { test, gleich, wahr, wirft, EPS } from './lauf.js';
 
 const beleg = (datum, betragEur, liter, kmStand) => tankbeleg({ datum, betragEur, liter, kmStand, vollgetankt: true });
 const teil = (datum, betragEur, liter, kmStand) => tankbeleg({ datum, betragEur, liter, kmStand, vollgetankt: false });
@@ -439,6 +426,14 @@ test('Strecke aus km-Stand: Fahrten dazwischen ohne Stand werden abgezogen', () 
     gleich(null, streckeAusKmStand(151608, [], [], '2026-12-09'));
 });
 
+test('km-Stand: zwei Fahrten am selben Tag, auch beim Bearbeiten der ersten', () => {
+    const fahrten = [autoMitStand('v', '2026-12-10', 60, 1000), autoMitStand('x', '2026-12-11', 60, 1060), autoMitStand('y', '2026-12-11', 40, 1100)];
+    gleich(60, streckeAusKmStand(1060, fahrten, [], '2026-12-11', 'x').km);
+    gleich(40, streckeAusKmStand(1100, fahrten, [], '2026-12-11', 'y').km);
+    gleich(25, streckeAusKmStand(1125, fahrten, [], '2026-12-11').km);
+    wahr(streckeAusKmStand(112, fahrten, [], '2026-12-11').seitStart < 0);  // Tippfehler bleibt erkennbar
+});
+
 test('Aktueller km-Stand: neuester Eintrag aus Fahrten und Tankbelegen', () => {
     gleich(null, aktuellerKmStand([], []));
     const s = aktuellerKmStand([autoMitStand('a', '2026-12-07', 62, 151484)], [belegAm('2026-12-08', 151546)]);
@@ -446,6 +441,19 @@ test('Aktueller km-Stand: neuester Eintrag aus Fahrten und Tankbelegen', () => {
 });
 
 // ---------- Web-spezifisch: Eingaben, Dienste ----------
+
+test('Kilometerstand mit Tausenderpunkt', () => {
+    gleich(151546, ganzzahlLesen('151.546', 'x'));
+    gleich(151546, ganzzahlLesen(' 151 546 ', 'x'));
+    gleich(1151546, ganzzahlLesen('1.151.546', 'x'));
+    wirft(() => ganzzahlLesen('151,5', 'x'));
+    wirft(() => ganzzahlLesen('12.5', 'x'));
+});
+
+test('Wochentag und Datum für Listen', () => {
+    gleich('Di, 08.12.', tag('2026-12-08'));
+    gleich('So, 01.03.', tag('2026-03-01'));
+});
 
 test('Zahlen mit Komma oder Punkt', () => {
     gleich(1234.56, zahlLesen('1.234,56', 'x'), EPS);
@@ -484,24 +492,3 @@ test('Typische Abfahrt: nächster Werktag 7:30 deutscher Zeit', () => {
     gleich('2026-12-14T07:30:00+01:00', typischeAbfahrt(new Date(2026, 11, 11)));  // Freitag -> Montag, Winterzeit
     gleich('2026-07-02T07:30:00+02:00', typischeAbfahrt(new Date(2026, 6, 1)));    // Mittwoch -> Donnerstag, Sommerzeit
 });
-
-// ---------- Ausführen ----------
-
-let fehler = 0;
-const liste = document.getElementById('liste');
-for (const [name, fn] of tests) {
-    const li = document.createElement('li');
-    try {
-        fn();
-        li.className = 'ok';
-        li.textContent = '✓ ' + name;
-    } catch (e) {
-        fehler++;
-        li.className = 'fehler';
-        li.textContent = `✗ ${name}: ${e.message}`;
-    }
-    liste.append(li);
-}
-const ergebnis = document.getElementById('ergebnis');
-ergebnis.textContent = fehler === 0 ? `Alle ${tests.length} Tests bestanden` : `${fehler} von ${tests.length} Tests fehlgeschlagen`;
-ergebnis.className = fehler === 0 ? 'ok' : 'fehler';

@@ -26,8 +26,8 @@ Beim ersten Mal **„Konto anlegen“**, dann sind deine Fahrten auf jedem Gerä
 |---|---|
 | **Fahrt** | Auto oder Zug wählen. Beim Auto nur den **Kilometerstand** vom Tacho eintippen – die Strecke rechnet die App aus. |
 | **Tanken** | Betrag, Liter und Kilometerstand. Daraus ergibt sich, was dich ein Kilometer mit dem Auto kostet. |
-| **Übersicht** | Deine Kosten diesen Monat und ab wie vielen Zugfahrten sich das Ticket lohnt. |
-| **Auswertung** | Alle Monate im Vergleich: tatsächlich, „nur Auto“ und „nur Zug“. |
+| **Übersicht** | Deine Kosten im Monat, und der Tacho zeigt, ab wie vielen Zugfahrten sich das Ticket lohnt. |
+| **Auswertung** | Alle Monate im Vergleich: tatsächlich, „nur Auto“ und „nur Zug“. Monat antippen zeigt die Beträge. |
 | **Einstellungen** | Einmalig Ticketpreis und übliche Pendelstrecke eintragen. |
 
 Ausflüge oder Einkaufen als **Privatfahrt** markieren – sie zählen nicht zum Pendeln.
