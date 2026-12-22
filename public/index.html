@@ -64,7 +64,6 @@
     <form id="anmelde-form" class="anmelde-form">
         <img src="bilder/logo-192.png" alt="" width="80" height="80">
         <h1>TachoSpar</h1>
-        <p class="hinweis">Mit deinem Konto siehst du deine Fahrten auf jedem Gerät.</p>
         <label>E-Mail <input type="email" name="email" autocomplete="username" required></label>
         <label>Passwort <input type="password" name="passwort" autocomplete="current-password" minlength="6" required></label>
         <p id="anmelde-fehler" class="fehler" role="alert"></p>
@@ -176,21 +175,13 @@
                     </div>
                 </div>
                 <datalist id="notiz-vorschlaege"></datalist>
-                <label class="check"><input type="checkbox" name="privat"> Privatfahrt, zählt nicht zum Pendeln</label>
+                <label class="check"><input type="checkbox" name="privat"> Privatfahrt</label>
                 <div class="knopfreihe">
                     <button type="submit" class="primaer" name="speichern">Fahrt speichern</button>
                     <button type="button" name="neu" hidden>Abbrechen</button>
                     <button type="button" class="gefahr" name="loeschen" hidden>Löschen</button>
                 </div>
             </form>
-            <details>
-                <summary>Wie zählt die App meine Fahrten?</summary>
-                <p>Pro Pendeltag eine Fahrt eintragen. Hin und zurück ist eine Fahrt, wenn deine Pendelstrecke beide Wege
-                    enthält. Beim Auto reicht der Kilometerstand am Ende, die App rechnet die Strecke ab dem letzten Stand aus.
-                    Bei Zugfahrten kannst du die Bahn-km weglassen. Das Ticket kostet immer gleich viel, mit den km siehst du
-                    aber, was es pro km kostet. Für „nur Auto“ rechnet die App jede Pendel-Zugfahrt mit deiner üblichen
-                    Pendelstrecke.</p>
-            </details>
             <div>
                 <h2>Fahrtenbuch</h2>
                 <ul id="fahrt-liste" class="liste"></ul>
@@ -217,19 +208,13 @@
                         <div class="schnellwahl" data-datum-wahl></div>
                     </div>
                 </div>
-                <label class="check"><input type="checkbox" name="vollgetankt"> Vollgetankt, der Tank war danach randvoll</label>
+                <label class="check"><input type="checkbox" name="vollgetankt"> Vollgetankt</label>
                 <div class="knopfreihe">
                     <button type="submit" class="primaer" name="speichern">Beleg speichern</button>
                     <button type="button" name="neu" hidden>Abbrechen</button>
                     <button type="button" class="gefahr" name="loeschen" hidden>Löschen</button>
                 </div>
             </form>
-            <details>
-                <summary>Wie wird der Verbrauch berechnet?</summary>
-                <p>Sobald du zweimal vollgetankt hast, teilt die App alles, was du dazwischen getankt hast, durch die
-                    gefahrenen Kilometer. Teilfüllungen dürfen dabei sein, solange jeder Beleg den Kilometerstand vom Tacho hat.
-                    Bis zur zweiten Volltankung ist der Verbrauch geschätzt und wird mit jedem Beleg genauer.</p>
-            </details>
             <div>
                 <h2>Tankbelege</h2>
                 <ul id="beleg-liste" class="liste"></ul>
@@ -254,7 +239,6 @@
                 <div>
                     <dt>Autokosten pro km</dt>
                     <dd id="aw-pro-km"></dd>
-                    <dd class="hinweis" id="aw-pro-km-detail"></dd>
                 </div>
                 <div>
                     <dt>Verbrauch</dt>
@@ -277,10 +261,6 @@
                     </table>
                 </div>
             </div>
-            <details>
-                <summary>Wie wird gerechnet?</summary>
-                <p id="aw-erklaerung"></p>
-            </details>
         </section>
 
         <!-- Einstellungen -->
@@ -289,7 +269,6 @@
 
             <div class="bereich">
                 <h2>Deutschland-Ticket</h2>
-                <p class="hinweis">Wird das Ticket teurer, trag den neuen Preis mit seinem Startdatum ein. Frühere Monate rechnen weiter mit dem alten.</p>
                 <form id="preis-form" class="felder" novalidate>
                     <label>Gültig ab <input name="gueltigAb" data-datum></label>
                     <label>Preis pro Monat (€) <input name="preis" inputmode="decimal" autocomplete="off" placeholder="z. B. 63,00"></label>
@@ -301,12 +280,6 @@
                 </form>
                 <ul id="preis-liste" class="liste"></ul>
                 <label class="check"><input type="checkbox" id="ticket-sowieso"> Ich habe das Ticket sowieso, z. B. als Semesterticket</label>
-                <details>
-                    <summary>Was ändert das?</summary>
-                    <p>Ein Ticket, das du nicht kündigen kannst, kostet auch bei „nur Auto“. Jede Autofahrt kommt dann obendrauf.
-                        Ohne das Häkchen zeigt die App, ab wie vielen Zugfahrten sich das Ticket lohnt. Hast du es gekündigt,
-                        trag ab dem Kündigungsdatum einen Preis von 0 € ein.</p>
-                </details>
             </div>
 
             <div class="bereich">
@@ -320,24 +293,15 @@
                         <button type="submit" class="primaer">Speichern</button>
                     </div>
                 </form>
-                <details>
-                    <summary>Wofür braucht die App das?</summary>
-                    <p>Mit der Pendelstrecke rechnet sie aus, was deine Zugfahrten mit dem Auto gekostet hätten. Der Verbrauch vom
-                        Bordcomputer gilt, bis du zweimal vollgetankt hast. Danach zeigt die App die Autokosten einmal mit deinem
-                        errechneten Verbrauch und einmal mit diesem. Der Spritpreis gilt nur bis zum ersten Tankbeleg. Fixkosten
-                        wie Versicherung, Steuer und Wartung fließen noch nicht in die Auswertung ein.</p>
-                </details>
             </div>
 
             <div class="bereich">
                 <h2>Gespeicherte Orte</h2>
-                <p class="hinweis">Orte für den Routenrechner. Neue speicherst du dort mit ★.</p>
                 <ul id="orte-liste" class="liste"></ul>
             </div>
 
             <div class="bereich">
                 <h2>Sicherung</h2>
-                <p class="hinweis" id="speicherort"></p>
                 <div class="knopfreihe">
                     <button type="button" id="export">Sicherung herunterladen</button>
                     <button type="button" id="import">Sicherung einspielen …</button>
@@ -363,9 +327,6 @@
 <dialog id="route-dialog" class="dialog breit" aria-labelledby="route-titel">
     <form method="dialog" novalidate>
         <h1 id="route-titel">Route berechnen</h1>
-        <p class="hinweis">Trag deine Stationen der Reihe nach ein, als Adresse, Ortsname oder gespeicherten Ort.
-            Bei „Rewe“ oder „Shell“ nimmt die App den Treffer in der Nähe der vorherigen Station. Passt er nicht,
-            wähl darunter einen anderen. Mit ★ speicherst du einen Ort, z.&nbsp;B. als „Zuhause“.</p>
         <datalist id="orte-vorschlaege"></datalist>
         <ol id="stationen" class="stationen"></ol>
         <div class="knopfreihe">
@@ -387,14 +348,12 @@
 <dialog id="bahn-dialog" class="dialog" aria-labelledby="bahn-titel">
     <form method="dialog" novalidate>
         <h1 id="bahn-titel">Bahnstrecke berechnen</h1>
-        <p class="hinweis">Die App sucht eine typische Verbindung an einem Werktag um 7:30 Uhr und misst die Bahn-km am
-            Streckenverlauf. Fußwege zählen nicht. Passt ein Bahnhof nicht, wähl darunter einen anderen.</p>
         <div class="felder eine">
             <label>Von <input id="bahn-von" autocomplete="off" placeholder="z. B. Landshut Hbf"></label>
             <select id="bahn-von-treffer" aria-label="Gefundene Haltestellen für den Start" hidden></select>
             <label>Nach <input id="bahn-nach" autocomplete="off" placeholder="z. B. München Hbf"></label>
             <select id="bahn-nach-treffer" aria-label="Gefundene Haltestellen für das Ziel" hidden></select>
-            <label class="check"><input type="checkbox" id="bahn-hin-zurueck" checked> Hin und zurück (km verdoppeln)</label>
+            <label class="check"><input type="checkbox" id="bahn-hin-zurueck" checked> Hin und zurück</label>
         </div>
         <p id="bahn-abschnitte" class="hinweis"></p>
         <p id="bahn-status" class="hinweis" role="status"></p>

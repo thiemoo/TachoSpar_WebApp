@@ -440,13 +440,9 @@ function vorherigerMonat(monat) {
             $('#uebersicht-hinweis').textContent = hinweis;
 
             tafelAnzeigen(m, a, b);
-            const hinweise = [];
-            if (m.privatAutoFahrten > 0 && m.autokostenBekannt) {
-                hinweise.push(`${m.privatAutoFahrten === 1 ? 'Dazu kommt' : 'Dazu kommen'} ${anzahl(m.privatAutoFahrten, 'private Autofahrt', 'private Autofahrten')} `
-                    + `für ${spanne(x => x.privatAutokosten, fmt.euro, a, b)}.`);
-            }
-            if (b && m.autoFahrten > 0) hinweise.push('Es sind zwei Beträge, weil Tankbelege und Bordcomputer nicht denselben Verbrauch ergeben.');
-            $('#ue-kosten-hinweis').textContent = hinweise.join(' ');
+            $('#ue-kosten-hinweis').textContent = m.privatAutoFahrten > 0 && m.autokostenBekannt
+                ? `${m.privatAutoFahrten === 1 ? 'Dazu kommt' : 'Dazu kommen'} ${anzahl(m.privatAutoFahrten, 'private Autofahrt', 'private Autofahrten')} `
+                    + `für ${spanne(x => x.privatAutokosten, fmt.euro, a, b)}.` : '';
 
             nadelStand = vergleichAnzeigen(a, b, vergangen, nadelStand);
             anteilAnzeigen(m);
@@ -456,13 +452,13 @@ function vorherigerMonat(monat) {
             const stand = aktuellerKmStand(fahrten.filter(bisEnde), belege.filter(bisEnde));
             if (!stand) {
                 $('#ue-kmstand').textContent = '–';
-                $('#ue-kmstand-detail').textContent = 'Trag ihn bei einer Autofahrt oder beim Tanken ein.';
+                $('#ue-kmstand-detail').textContent = '';
             } else {
                 kilometerzaehler($('#ue-kmstand'), stand.kmStand, zaehlerStand);
                 zaehlerStand = stand.kmStand;
                 const danach = fahrten.filter(f => bisEnde(f) && f.verkehrsmittel === 'AUTO' && !(f.kmStand > 0) && f.datum > stand.datum).length;
                 $('#ue-kmstand-detail').textContent = `Stand vom ${fmt.datum(stand.datum)} (${stand.quelle})` + (danach > 0
-                    ? `. Seitdem ${anzahl(danach, 'Autofahrt', 'Autofahrten')} ohne km-Stand. Trag bei der nächsten Fahrt den Tacho ein.` : '');
+                    ? `. Seitdem ${anzahl(danach, 'Autofahrt', 'Autofahrten')} ohne km-Stand.` : '');
             }
 
             // Letzte Einträge; Antippen öffnet sie zum Bearbeiten
@@ -522,7 +518,7 @@ function vergleichAnzeigen(m, m2, vergangen, nadelStand) {
         const titel = 'Mehrkosten durch das Auto';
         if (m.autoFahrten === 0) setze(titel, fmt.euro(0), 'Alle Pendelfahrten mit dem Ticket.', true);
         else if (!m.autokostenBekannt) setze(titel, '–', 'Die Autokosten sind noch unbekannt.');
-        else setze(titel, euro(x => x.autokosten), `Sprit für ${anzahl(m.autoFahrten, 'Autofahrt', 'Autofahrten')}. Mit dem Zug wäre das im Ticket enthalten.`);
+        else setze(titel, euro(x => x.autokosten), `Sprit für ${anzahl(m.autoFahrten, 'Autofahrt', 'Autofahrten')}.`);
         return 0;
     }
     const titel = vergangen ? 'Hat sich das Ticket gelohnt?' : 'Lohnt sich das Ticket?';
@@ -533,7 +529,7 @@ function vergleichAnzeigen(m, m2, vergangen, nadelStand) {
         return 0;
     }
     if (grenzen.includes(null)) {
-        setze(titel, '–', 'Dafür braucht die App deine Pendelstrecke und die Autokosten pro km.');
+        setze(titel, '–', 'Pendelstrecke oder Autokosten fehlen noch.');
         return 0;
     }
     const ab = Math.min(...grenzen), sicherAb = Math.max(...grenzen), zug = m.zugFahrten;
@@ -543,25 +539,25 @@ function vergleichAnzeigen(m, m2, vergangen, nadelStand) {
         setze(titel, vergangen ? 'Ja, hat sich gelohnt' : 'Ja, lohnt sich',
             `${anzahl(zug, 'Zugfahrt spart', 'Zugfahrten sparen')} ${euro(x => x.durchZugGespart())} Sprit, das Ticket kostet ${fmt.euro(m.ticketpreis)}.`, true);
     } else if (zug >= ab) {
-        setze(titel, 'Wahrscheinlich ja', `Beim höheren Verbrauch lohnt es sich schon, beim niedrigeren erst ab ${sicherAb} Zugfahrten. ${autofahrt}`);
+        setze(titel, 'Wahrscheinlich ja', `Sicher ab ${sicherAb} Zugfahrten. ${autofahrt}`);
     } else if (vergangen) {
         setze(titel, 'Diesmal nicht', `Es fehlten ${vonBis(ab - zug, sicherAb - zug)} ${sicherAb - zug === 1 ? 'Zugfahrt' : 'Zugfahrten'}. ${autofahrt}`);
     } else {
         setze(titel, `Noch ${vonBis(ab - zug, sicherAb - zug)} ${sicherAb - zug === 1 ? 'Zugfahrt' : 'Zugfahrten'}`,
-            `Ab ${vonBis(ab, sicherAb)} Zugfahrten im Monat ist das Ticket günstiger als das Auto. ${autofahrt}`);
+            `Lohnt sich ab ${vonBis(ab, sicherAb)} Zugfahrten. ${autofahrt}`);
     }
     tacho($('#ue-tacho'), { wert: zug, ab, sicherAb, von: nadelStand });
     return zug;
 }
 
-const STRECKE_FEHLT = 'In den Einstellungen fehlt deine übliche Pendelstrecke. Ohne sie zählen Zugfahrten bei „nur Auto“ mit 0 km.';
+const STRECKE_FEHLT = 'In den Einstellungen fehlt deine übliche Pendelstrecke.';
 
 /** Was fehlt, damit Autokosten pro km berechnet werden können. */
 function autokostenUnbekanntHinweis(rechner) {
     if (rechner.grundlage === Grundlage.BORDCOMPUTER) {
-        return 'Für die Autokosten fehlt noch ein Spritpreis. Trag einen Tankbeleg ein oder gib den Preis in den Einstellungen an.';
+        return 'Für die Autokosten fehlt noch ein Tankbeleg oder der Spritpreis in den Einstellungen.';
     }
-    return 'Die Autokosten sind noch unbekannt. Die App braucht dafür den Verbrauch laut Bordcomputer (in den Einstellungen) oder zwei Tankbelege.';
+    return 'Für die Autokosten fehlen noch zwei Tankbelege oder der Verbrauch laut Bordcomputer in den Einstellungen.';
 }
 
 // =====================================================================
@@ -607,7 +603,7 @@ let fahrtUebernehmen;
         }
         const r = streckeAusKmStand(neu, fahrten, belege, datum, bearbeitung.id);
         if (!r) {
-            info.textContent = 'Einen früheren km-Stand gibt es noch nicht. Trag die Strecke diesmal selbst ein, ab der nächsten Fahrt rechnet die App.';
+            info.textContent = 'Noch kein früherer km-Stand. Trag die Strecke diesmal selbst ein.';
             return;
         }
         const { start, seitStart, km } = r;
@@ -908,7 +904,7 @@ const MONATE_IM_DIAGRAMM = 12;
             : `${text} (${m.zugFahrtenMitKmGesamt(mitPrivat)} von ${m.zugFahrtenGesamt(mitPrivat)})`;
     };
 
-    /** Privatfahrten des Monats, z. B. „2× Zug · 1× Auto (3,20 €)“ – nicht in den Pendelkosten enthalten. */
+    /** Privatfahrten des Monats, z. B. „2× Zug, 1× Auto (3,20 €)“ – nicht in den Pendelkosten enthalten. */
     const privatText = m => {
         if (m.privatFahrten() === 0) return '–';
         const teile = [];
@@ -924,7 +920,6 @@ const MONATE_IM_DIAGRAMM = 12;
         const vonBis = (x, y, format) => `${format(Math.min(x, y))} – ${format(Math.max(x, y))}`;
         if (sp && proKm !== null) {
             $('#aw-pro-km').textContent = vonBis(sp.belege.autokostenProKm(), sp.bordcomputer.autokostenProKm(), w => fmt.zahl(w, 3)) + ' €/km';
-            $('#aw-pro-km-detail').textContent = 'Je nachdem, welcher Verbrauch stimmt.';
             $('#aw-verbrauch').textContent = vonBis(sp.belege.verbrauch, sp.bordcomputer.verbrauch, w => fmt.zahl(w, 1)) + ' l/100 km';
             $('#aw-verbrauch-detail').textContent = `${fmt.zahl(sp.belege.verbrauch, 1)} l aus deinen Tankbelegen`
                 + (r.verbrauchAusBelegenExakt ? '' : ' (geschätzt)') + `, ${fmt.zahl(sp.bordcomputer.verbrauch, 1)} l laut Bordcomputer.`;
@@ -932,12 +927,11 @@ const MONATE_IM_DIAGRAMM = 12;
         }
         const lPro100 = r.verbrauchLiterPro100Km();
         $('#aw-pro-km').textContent = proKm !== null ? fmt.euroProKm(proKm) : '–';
-        $('#aw-pro-km-detail').textContent = proKm !== null ? 'Verbrauch mal aktueller Spritpreis.' : '';
         $('#aw-verbrauch').textContent = lPro100 !== null ? fmt.zahl(lPro100, 1) + ' l/100 km' : '–';
         $('#aw-verbrauch-detail').textContent = {
-            [Grundlage.VOLLTANKUNGEN]: 'Genau, von Volltankung zu Volltankung.',
-            [Grundlage.BORDCOMPUTER]: 'Laut Bordcomputer. Ab zwei Volltankungen rechnet die App genau.',
-            [Grundlage.SCHAETZUNG]: 'Geschätzt. Ab zwei Volltankungen rechnet die App genau.',
+            [Grundlage.VOLLTANKUNGEN]: '',
+            [Grundlage.BORDCOMPUTER]: 'Laut Bordcomputer.',
+            [Grundlage.SCHAETZUNG]: 'Geschätzt.',
             [Grundlage.UNBEKANNT]: '',
         }[r.grundlage];
     }
@@ -968,18 +962,9 @@ const MONATE_IM_DIAGRAMM = 12;
             const r = new Kostenrechner(belege, fahrten, preise, einst);
             const sp = kostenspanne(belege, fahrten, preise, einst);
             const proKm = r.autokostenProKm();
-            const standard = einst.standardstreckeKm;
 
-            // Oben nur, was noch fehlt; wie gerechnet wird, steht aufklappbar darunter
-            $('#aw-hinweis').textContent = fahrten.length === 0 ? '' : proKm === null ? autokostenUnbekanntHinweis(r) : standard === 0 ? STRECKE_FEHLT : '';
-            $('#aw-erklaerung').textContent = (mitPrivat
-                ? 'Private Autofahrten zählen überall mit ihrem Sprit mit, auch bei „nur Zug“, denn mit dem Zug wären sie nicht gegangen. '
-                + 'Private Zugfahrten senken den Ticketpreis pro Fahrt. '
-                : 'Hier zählen nur Pendelfahrten. Privatfahrten stehen in der letzten Spalte der Tabelle. ')
-                + `„Nur Auto“ rechnet jede Pendel-Zugfahrt mit deiner Pendelstrecke von ${fmt.km(standard)}`
-                + (einst.ticketLaeuftSowieso ? ' und enthält das Ticket, weil du es sowieso hast.' : '. Das Ticket ist darin nicht enthalten, weil du es kündigen könntest.')
-                + ' Jeder Monat rechnet mit dem Spritpreis von damals.'
-                + (sp ? ' Bei den Autokosten stehen zwei Werte, einer mit dem Verbrauch aus deinen Tankbelegen und einer mit dem vom Bordcomputer.' : '');
+            // Nur, was für die Rechnung noch fehlt
+            $('#aw-hinweis').textContent = fahrten.length === 0 ? '' : proKm === null ? autokostenUnbekanntHinweis(r) : einst.standardstreckeKm === 0 ? STRECKE_FEHLT : '';
 
             verbrauchAnzeigen(r, sp, proKm);
             ticketAnzeigen(...auswertungen(r, sp, aktuellerMonat()), proKm);
@@ -1007,7 +992,7 @@ const MONATE_IM_DIAGRAMM = 12;
             diagramm.zeigen(paare.slice(-MONATE_IM_DIAGRAMM).map(([m, m2]) => {
                 const w1 = werte(m), w2 = m2 ? werte(m2) : w1;
                 return { monat: m.monat, werte: w1.map((w, k) => [Math.min(w, w2[k]), Math.max(w, w2[k])]) };
-            }), !!sp);
+            }));
         },
     };
 }
@@ -1142,9 +1127,6 @@ const MONATE_IM_DIAGRAMM = 12;
                 bordcomputer.value = e.verbrauchBordcomputerL100 > 0 ? fmt.eingabe(e.verbrauchBordcomputerL100, 1) : '';
                 spritpreis.value = e.spritpreisEurProLiter > 0 ? fmt.eingabe(e.spritpreisEurProLiter, 3) : '';
             }
-            $('#speicherort').textContent = repo.art === 'firebase'
-                ? 'Deine Einträge liegen in der Cloud und sind nur mit deinem Konto sichtbar. Zusätzlich kannst du sie hier als Datei sichern.'
-                : 'Deine Einträge liegen nur in diesem Browser. Lade ab und zu eine Sicherung herunter, damit nichts verloren geht.';
         },
     };
 }

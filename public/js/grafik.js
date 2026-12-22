@@ -177,7 +177,7 @@ function schoeneSchrittweite(roh) {
  * dessen Beträge unter dem Diagramm stehen. Gezeichnet wird in echter Breite, damit die Schrift am Handy lesbar bleibt.
  */
 export function kostendiagramm(ziel) {
-    let daten = [], mitSpanne = false, gewaehlt = null, breite = 0;
+    let daten = [], gewaehlt = null, breite = 0;
     ziel.innerHTML = '<div class="plot"></div><div class="ablesen" aria-live="polite"></div>';
     const plot = ziel.querySelector('.plot'), ablesen = ziel.querySelector('.ablesen');
 
@@ -189,8 +189,7 @@ export function kostendiagramm(ziel) {
         const d = daten.find(x => x.monat === monat);
         if (!d) return;
         ablesen.innerHTML = `<strong>${fmt.monat(d.monat)}</strong><dl>` + REIHEN.map(([name, farbe], k) =>
-            `<div><dt style="--farbe:${farbe}">${name}</dt><dd>${betrag(d.werte[k])}</dd></div>`).join('') + '</dl>'
-            + (mitSpanne ? '<p class="hinweis klein">Der blasse Teil der Säulen ist der Unterschied zwischen Tankbelegen und Bordcomputer.</p>' : '');
+            `<div><dt style="--farbe:${farbe}">${name}</dt><dd>${betrag(d.werte[k])}</dd></div>`).join('') + '</dl>';
     }
 
     function zeichnen() {
@@ -238,11 +237,10 @@ export function kostendiagramm(ziel) {
 
     return {
         /** @param neu [{ monat: 'JJJJ-MM', werte: [[von, bis], …] }], älteste zuerst */
-        zeigen(neu, spanne) {
+        zeigen(neu) {
             daten = neu;
-            mitSpanne = spanne;
             if (daten.length === 0) {
-                plot.innerHTML = '<p class="hinweis">Hier stehen deine Monate, sobald du die erste Fahrt eingetragen hast.</p>';
+                plot.innerHTML = '<p class="hinweis">Noch keine Fahrten eingetragen.</p>';
                 ablesen.innerHTML = '';
             } else {
                 zeichnen();

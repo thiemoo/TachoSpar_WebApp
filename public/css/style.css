@@ -64,11 +64,6 @@ h2 { font-size: 20px; }
 .hinweis-box { margin: 0; border: 1px solid var(--gelb); border-radius: 6px; padding: 10px 14px; }
 .hinweis-box:empty { display: none; }
 
-details { color: var(--leise); }
-summary { cursor: pointer; width: fit-content; text-decoration: underline; text-underline-offset: 3px; }
-summary:hover { color: var(--text); }
-details p { margin: 8px 0 0; max-width: 70ch; }
-
 :focus-visible { outline: 2px solid var(--gruen); outline-offset: 2px; }
 
 /* ---------- Laden: Nadel schlägt aus, bis die Daten da sind ---------- */
