@@ -18,13 +18,15 @@ eine Webadresse braucht. `server.py` ist `python -m http.server` mit `Cache-Cont
 
 ## Design
 
-„Ocean tide“ auf dunklem Grund: Türkis für Auto, Indigo für Zug und Ticket, Abendsonne (Orange) für das, was man
-tatsächlich zahlt, Grün aus dem Logo für „lohnt sich“. Alle Farben stehen als Variablen oben in
-`public/css/style.css`. Weiße Schrift auf Knöpfen und Hauptkarte hat mindestens 4,5:1 Kontrast, die drei
-Diagrammfarben sind auch bei Farbfehlsichtigkeit unterscheidbar.
+Die Farben kommen aus dem Logo (Marineblau, Grün, Weiß) und von deutschen Straßenschildern: Gelb steht für das Auto,
+Blau für den Zug, Weiß für das, was man tatsächlich zahlt. Die Monatskosten stehen auf einer Entfernungstafel wie an der
+Autobahn. Überschriften und Zahlen verwenden Bahnschrift, die Schrift der Verkehrsschilder. Sie ist bei Windows dabei,
+andere Geräte nehmen eine ähnliche.
 
-Küstenstraße, Tacho, Zählwerk und Diagramm zeichnet `public/js/grafik.js` als SVG, ohne Bibliothek. Sie bewegen
-sich einmal beim Öffnen und bleiben still, wenn das Gerät „weniger Bewegung“ verlangt.
+Alle Farben stehen als Variablen oben in `public/css/style.css`. Texte haben mindestens 4,5:1 Kontrast, die
+Diagrammfarben sind auch bei Farbfehlsichtigkeit unterscheidbar. Tacho, Zählwerk und Diagramm zeichnet
+`public/js/grafik.js` ohne Bibliothek. Nadel und Ziffern bewegen sich einmal beim Öffnen und bleiben still, wenn das
+Gerät „weniger Bewegung“ verlangt.
 
 - Tests der Rechenlogik: <http://localhost:8000/tests/>
 - Testmodus ohne Firebase: <http://localhost:8000/?lokal> – Daten nur im Browser, die Cloud-Daten bleiben unberührt
@@ -98,7 +100,7 @@ die Tacho-Differenz ergeben.
 | `public/css/style.css`         | Aussehen, auch fürs Handy                                                |
 | `public/js/rechner.js`         | Rechenlogik (Kostenrechner, Monatsauswertung, km-Stand)                  |
 | `public/js/speicher.js`        | Datenzugriff: Firestore (live) oder localStorage, Sicherung prüfen       |
-| `public/js/grafik.js`          | Küstenstraße, Tacho, Zählwerk und Kostendiagramm                         |
+| `public/js/grafik.js`          | Tacho, Zählwerk und Kostendiagramm                                       |
 | `public/js/dienste.js`         | OpenStreetMap (Ortssuche, Autostrecke) und Transitous (Bahnstrecke)      |
 | `public/js/format.js`          | Zahlen, Beträge, Datum auf Deutsch                                       |
 | `public/js/app.js`             | Oberfläche, Navigation, Anmeldung                                        |

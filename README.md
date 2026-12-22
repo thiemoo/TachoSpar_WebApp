@@ -1,45 +1,39 @@
-<p align="center"><img src="public/bilder/logo-192.png" alt="TachoSpar" width="96"></p>
+<img src="public/bilder/logo-192.png" alt="" width="80">
 
-<h1 align="center">TachoSpar</h1>
+# TachoSpar
 
-**Was kostet mich das Pendeln wirklich – mal mit dem Auto, mal mit dem Zug?**
-Fahrten eintragen, die App rechnet aus, ob sich das Deutschland-Ticket für dich lohnt.
+Mit TachoSpar trägst du ein, wann du mit dem Auto und wann mit dem Zug zur Arbeit oder Hochschule fährst.
+Die App rechnet aus, was dich das Pendeln im Monat kostet und ob sich das Deutschland-Ticket für dich lohnt.
 
-<p align="center">
-  <img src="entwicklung/bilder/uebersicht.jpg" alt="Übersicht mit den Pendelkosten des Monats" width="68%">
-  &nbsp;
-  <img src="entwicklung/bilder/fahrt-handy.jpg" alt="Neue Fahrt auf dem Handy: Kilometerstand eintippen" width="26%">
-</p>
+<img src="entwicklung/bilder/uebersicht.jpg" alt="Übersicht mit den Pendelkosten des Monats" width="68%"> <img src="entwicklung/bilder/fahrt-handy.jpg" alt="Neue Fahrt auf dem Handy eintragen" width="26%">
 
-<p align="center"><sub>Mit Beispieldaten</sub></p>
+Die Bilder zeigen ausgedachte Beispieldaten.
 
 ## Starten
 
-**`App starten.bat`** doppelklicken – die App öffnet sich im Browser.
-Beim ersten Mal **„Konto anlegen“**, dann sind deine Fahrten auf jedem Gerät dabei.
+Du brauchst [Python](https://www.python.org). Mach dann einen Doppelklick auf `App starten.bat`, die App öffnet sich im
+Browser. Beim ersten Mal legst du ein Konto an, damit du deine Fahrten auf jedem Gerät siehst.
 
-<sub>Voraussetzung: [Python](https://www.python.org). Zum Beenden das Fenster „TachoSpar Server“ schließen.</sub>
+Zum Beenden schließt du das Fenster „TachoSpar Server“.
 
-## So geht's
+## Benutzen
 
-| | |
-|---|---|
-| **Fahrt** | Auto oder Zug wählen. Beim Auto nur den **Kilometerstand** vom Tacho eintippen – die Strecke rechnet die App aus. |
-| **Tanken** | Betrag, Liter und Kilometerstand. Daraus ergibt sich, was dich ein Kilometer mit dem Auto kostet. |
-| **Übersicht** | Deine Kosten im Monat, und der Tacho zeigt, ab wie vielen Zugfahrten sich das Ticket lohnt. |
-| **Auswertung** | Alle Monate im Vergleich: tatsächlich, „nur Auto“ und „nur Zug“. Monat antippen zeigt die Beträge. |
-| **Einstellungen** | Einmalig Ticketpreis und übliche Pendelstrecke eintragen. |
+Trag zuerst in den Einstellungen den Ticketpreis und deine übliche Pendelstrecke ein. Das ist nur einmal nötig.
 
-Ausflüge oder Einkaufen als **Privatfahrt** markieren – sie zählen nicht zum Pendeln.
+Nach einer Autofahrt tippst du den Kilometerstand vom Tacho ein, die Strecke rechnet die App selbst aus. Du kannst sie
+auch als Route berechnen lassen, z. B. Zuhause → Tankstelle → Hochschule. Bei Zugfahrten reichen Start- und Zielbahnhof.
+Ausflüge und Einkäufe markierst du als Privatfahrt, dann zählen sie nicht zum Pendeln.
 
-## Gut zu wissen
+Beim Tanken trägst du Betrag, Liter und Kilometerstand ein. Daraus ergibt sich, was dich ein Kilometer mit dem Auto
+kostet. Zeigt dein Bordcomputer einen anderen Verbrauch an, als die App ausrechnet, siehst du beide Ergebnisse.
 
-- **Route statt Kilometerstand:** z. B. Zuhause → Tankstelle → Hochschule, bei Zugfahrten Start- und Zielbahnhof.
-- **Verbrauch als Spanne:** Weichen dein errechneter Verbrauch und der vom Bordcomputer ab, zeigt die App beide Ergebnisse.
-- **Sicherung:** Unter *Einstellungen → Deine Daten* alles als Datei herunterladen und wieder einspielen.
-- **Datenschutz:** Deine Daten sieht nur dein Konto. Für Routen werden die Orte an
-  [OpenStreetMap](https://www.openstreetmap.org) bzw. [Transitous](https://transitous.org) geschickt.
+Die Übersicht zeigt deine Kosten im Monat und ab wie vielen Zugfahrten sich das Ticket lohnt. In der Auswertung
+vergleichst du alle Monate: was du tatsächlich gezahlt hast und was es nur mit dem Auto oder nur mit dem Zug gekostet hätte.
 
----
+## Deine Daten
 
-<sub>Für Entwickler: Aufbau, Firebase und Veröffentlichung stehen in [`entwicklung/`](entwicklung/README.md).</sub>
+Deine Fahrten sieht nur dein Konto. In den Einstellungen kannst du alles als Datei sichern und wieder einspielen.
+Berechnest du eine Route, gehen die eingegebenen Orte an [OpenStreetMap](https://www.openstreetmap.org), bei Bahnstrecken
+an [Transitous](https://transitous.org).
+
+Wie die App aufgebaut ist, steht in [entwicklung/README.md](entwicklung/README.md).

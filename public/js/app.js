@@ -10,7 +10,7 @@ import {
 } from './rechner.js';
 import * as fmt from './format.js';
 import * as dienste from './dienste.js';
-import { landschaft, tacho, kilometerzaehler, kostendiagramm } from './grafik.js';
+import { tacho, kilometerzaehler, kostendiagramm } from './grafik.js';
 
 const FIREBASE_VERSION = '13.5.0';
 
@@ -18,8 +18,8 @@ const $ = (sel, wurzel = document) => wurzel.querySelector(sel);
 const $$ = (sel, wurzel = document) => [...wurzel.querySelectorAll(sel)];
 
 /** Symbol aus dem Vorrat in index.html. Größe steht auch im HTML, damit es nie ungestylt riesig erscheint. */
-const symbol = (name, groesse = 20) =>
-    `<svg class="symbol" width="${groesse}" height="${groesse}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const symbol = (name, bedeutung) =>
+    `<svg class="symbol" width="20" height="20" role="img" aria-label="${bedeutung}"><use href="#i-${name}"/></svg>`;
 
 /** Sanft scrollen, außer das Gerät verlangt weniger Bewegung. */
 const scrollen = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
@@ -33,11 +33,12 @@ let repo;
 // Rückfragen und Meldungen (statt alert/confirm, damit es zur App passt)
 // =====================================================================
 
-function frage({ titel = '', text, ja = 'Ja', nein = 'Nein', eingabe = null }) {
+function frage({ titel = '', text, ja = 'Ja', nein = 'Nein', eingabe = null, art = 'primaer' }) {
     const dlg = $('#frage-dialog');
     $('#frage-titel').textContent = titel;
     $('#frage-text').textContent = text;
     $('#frage-ja').textContent = ja;
+    $('#frage-ja').className = art;
     $('#frage-nein').textContent = nein ?? '';
     $('#frage-nein').hidden = nein === null;
     const feld = $('#frage-eingabe');
@@ -52,17 +53,14 @@ function frage({ titel = '', text, ja = 'Ja', nein = 'Nein', eingabe = null }) {
     }, { once: true }));
 }
 
-const loeschenBestaetigen = text => frage({ titel: 'Löschen?', text, ja: 'Löschen', nein: 'Behalten' });
+const loeschenBestaetigen = text => frage({ titel: 'Löschen?', text, ja: 'Löschen', nein: 'Behalten', art: 'gefahr' });
 const meldung = (text, titel = 'Eingabe prüfen') => frage({ titel, text, ja: 'OK', nein: null });
 
 /** Kurze Rückmeldung am unteren Rand, verschwindet von selbst. */
 let kurzmeldungUhr = 0;
-function kurzmeldung(text, detail = '') {
+function kurzmeldung(text) {
     const el = $('#kurzmeldung');
-    el.innerHTML = `<span class="haken">${symbol('haken', 18)}</span>`
-        + `<span><strong>${fmt.html(text)}</strong>${detail ? `<small>${fmt.html(detail)}</small>` : ''}</span>`;
-    el.classList.remove('sichtbar');
-    void el.offsetWidth; // Bewegung auch dann neu starten, wenn schon eine Meldung steht
+    el.textContent = text;
     el.classList.add('sichtbar');
     clearTimeout(kurzmeldungUhr);
     kurzmeldungUhr = setTimeout(() => el.classList.remove('sichtbar'), 3500);
@@ -84,8 +82,8 @@ function cloudFehler(e) {
     return {
         'permission-denied': 'Die Cloud verweigert den Zugriff auf deine Daten. Melde dich einmal ab und wieder an. '
             + 'Hilft das nicht, fehlen in der Firebase-Konsole die Regeln (Firestore Database → Regeln).',
-        'unavailable': 'Die Cloud ist gerade nicht erreichbar – besteht eine Internetverbindung?',
-        'unauthenticated': 'Die Anmeldung ist abgelaufen – bitte neu anmelden.',
+        'unavailable': 'Die Cloud ist gerade nicht erreichbar. Hast du Internet?',
+        'unauthenticated': 'Deine Anmeldung ist abgelaufen. Melde dich bitte neu an.',
         'not-found': 'In diesem Firebase-Projekt gibt es noch keine Firestore-Datenbank.',
         'resource-exhausted': 'Das kostenlose Kontingent der Cloud ist für heute aufgebraucht. Morgen geht es weiter.',
     }[e?.code] ?? null;
@@ -202,26 +200,27 @@ $$('[data-datum-wahl]').forEach(wahl => {
  * `geaendert` ist true, sobald etwas eingetippt wurde: Dann darf ein Neuladen der Daten nichts überschreiben.
  */
 class Bearbeitung {
-    constructor(form, speichernText, titel = null) {
+    /** @param h1 Überschrift der Seite, die beim Bearbeiten den Eintrag nennt; fehlt bei Formularen mitten auf der Seite */
+    constructor(form, speichernText, h1 = null) {
         this.form = form;
         this.speichernText = speichernText;
+        this.h1 = h1;
+        this.titel = h1?.textContent;
         this.id = null;
         this.geaendert = false;
-        this.kopf = titel ? $('.seitenkopf', form.closest('.seite')) : null;
-        this.titel = titel;
-        this.kopfNeu = this.kopf ? [$('.ueberzeile', this.kopf).textContent, $('h1', this.kopf).textContent] : null;
         form.addEventListener('input', () => (this.geaendert = true));
     }
 
-    /** @param was z. B. „Fahrt vom 04.11.2026“, steht dann über dem Formular */
+    /** @param was z. B. „Fahrt vom 04.11.2026“ */
     bearbeiten(id, was) {
         this.id = id;
+        this.was = was;
         this.geaendert = false;
-        this.#zeige('Änderung speichern', true, was, this.titel);
+        this.#zeige('Änderung speichern', true, `${was} bearbeiten`);
         // Das Formular steht über der Liste und wäre nach dem Antippen oft außerhalb des Bildschirms
-        if (this.kopf) {
+        if (this.h1) {
             window.scrollTo({ top: 0, behavior: scrollen() });
-            $('h1', this.kopf).focus({ preventScroll: true });
+            this.h1.focus({ preventScroll: true });
         } else {
             this.form.scrollIntoView({ block: 'center', behavior: scrollen() });
         }
@@ -230,18 +229,15 @@ class Bearbeitung {
     leeren() {
         this.id = null;
         this.geaendert = false;
-        this.#zeige(this.speichernText, false, ...(this.kopfNeu ?? []));
+        this.#zeige(this.speichernText, false, this.titel);
     }
 
-    #zeige(speichern, bearbeitet, ueberzeile, titel) {
+    #zeige(speichern, bearbeitet, titel) {
         const { elements } = this.form;
         elements.speichern.textContent = speichern;
         elements.neu.hidden = !bearbeitet;
         elements.loeschen.hidden = !bearbeitet;
-        this.form.classList.toggle('bearbeitet', bearbeitet);
-        if (!this.kopf) return;
-        $('.ueberzeile', this.kopf).textContent = ueberzeile;
-        $('h1', this.kopf).textContent = titel;
+        if (this.h1) this.h1.textContent = titel;
     }
 }
 
@@ -254,9 +250,9 @@ const ZEILEN = 15;
 const aufgeklappt = new WeakSet();
 
 /**
- * Einträge als Zeilen mit Symbol statt als Tabelle: passt aufs Handy und geht auch mit der Tastatur.
+ * Einträge als Zeilen wie im Fahrtenbuch. Anders als eine Tabelle passt das aufs Handy und geht mit der Tastatur.
  *
- * @param zeile     e => ({ art, titel, text, wert }); art bestimmt Symbol und Farbe
+ * @param zeile     e => ({ symbol, wann, was, neben, wert }); nur symbol und was sind Pflicht
  * @param beiKlick  macht jede Zeile zum Knopf
  * @param gruppe    e => Überschrift; aufeinanderfolgende Einträge mit gleicher Überschrift gehören zusammen
  * @param summe     (Einträge der Gruppe) => Text rechts neben der Überschrift
@@ -278,13 +274,12 @@ function listeFuellen(ziel, eintraege, { zeile, beiKlick = null, gewaehlt = null
             kopf.innerHTML = `<strong>${fmt.html(g)}</strong><span>${fmt.html(summe(eintraege.filter(x => gruppe(x) === g)))}</span>`;
             ziel.append(kopf);
         }
-        const { art, titel, text, wert, knopf } = zeile(e);
+        const { symbol: bild, wann, was, neben, wert, knopf } = zeile(e);
         const li = document.createElement('li');
         const inhalt = document.createElement(beiKlick ? 'button' : 'div');
         inhalt.className = 'eintragszeile';
-        inhalt.innerHTML = `<span class="chip ${art}">${symbol(art)}</span>`
-            + `<span class="text"><strong>${fmt.html(titel)}</strong><small>${fmt.html(text)}</small></span>`
-            + `<span class="wert">${fmt.html(wert ?? '')}</span>`;
+        inhalt.innerHTML = bild + [['wann', wann], ['was', was], ['neben', neben], ['wert', wert]]
+            .filter(([, text]) => text).map(([art, text]) => `<span class="${art}">${fmt.html(text)}</span>`).join('');
         if (knopf) inhalt.append(knopf);
         if (beiKlick) {
             inhalt.type = 'button';
@@ -311,18 +306,22 @@ function auswahlMarkieren(liste, zeile = null) {
     zeile?.classList.add('gewaehlt');
 }
 
-const fahrtZeile = (f, datum) => ({
-    art: f.verkehrsmittel === 'AUTO' ? 'auto' : 'zug',
-    titel: f.notiz || (f.verkehrsmittel === 'AUTO' ? 'Autofahrt' : 'Zugfahrt'),
-    text: [datum(f.datum), f.verkehrsmittel === 'AUTO' ? 'Auto' : 'Zug', f.privat && 'privat',
-        f.kmStand > 0 && `Tacho ${fmt.zahl(f.kmStand, 0)}`].filter(Boolean).join(' · '),
-    wert: f.km > 0 ? fmt.km(f.km) : '',
-});
+const fahrtZeile = f => {
+    const auto = f.verkehrsmittel === 'AUTO';
+    return {
+        symbol: symbol(auto ? 'auto' : 'zug', auto ? 'Auto' : 'Zug'),
+        wann: fmt.tag(f.datum),
+        was: f.notiz || (auto ? 'Autofahrt' : 'Zugfahrt'),
+        neben: [f.privat && 'privat', f.kmStand > 0 && `Tacho ${fmt.zahl(f.kmStand, 0)}`].filter(Boolean).join(', '),
+        wert: f.km > 0 ? fmt.km(f.km) : '',
+    };
+};
 
-const belegZeile = (b, datum) => ({
-    art: 'tank',
-    titel: `${fmt.zahl(b.liter, 2)} l ${b.vollgetankt ? 'vollgetankt' : 'getankt'}`,
-    text: `${datum(b.datum)} · ${fmt.zahl(b.betragEur / b.liter, 3)} €/l · Tacho ${fmt.zahl(b.kmStand, 0)}`,
+const belegZeile = b => ({
+    symbol: symbol('tank', 'Getankt'),
+    wann: fmt.tag(b.datum),
+    was: `${fmt.zahl(b.liter, 2)} l ${b.vollgetankt ? 'vollgetankt' : 'getankt'}`,
+    neben: `${fmt.zahl(b.betragEur / b.liter, 3)} €/l, Tacho ${fmt.zahl(b.kmStand, 0)}`,
     wert: fmt.euro(b.betragEur),
 });
 
@@ -347,7 +346,7 @@ async function zeige(name) {
         const aktiv = k.dataset.ansicht === name;
         k.classList.toggle('aktiv', aktiv);
         if (aktiv) k.setAttribute('aria-current', 'page'); else k.removeAttribute('aria-current');
-        if (aktiv) document.title = `${k.textContent.trim()} · TachoSpar`;
+        if (aktiv) document.title = `${k.textContent.trim()} | TachoSpar`;
     }
     $$('main > .seite').forEach(s => (s.hidden = s.id !== name));
     if (location.hash !== '#' + name) history.pushState(null, '', '#' + name);
@@ -384,7 +383,7 @@ function spanne(wert, format, a, b) {
     if (!b) return format(wert(a));
     const x = wert(a), y = wert(b);
     const [klein, gross] = x <= y ? [x, y] : [y, x];
-    return format(klein) === format(gross) ? format(klein) : `${format(klein).replace(/\s*€$/, '')} – ${format(gross)}`;
+    return format(klein) === format(gross) ? format(klein) : `${format(klein).replace(/\s*€$/, '')}\u00a0–\u00a0${format(gross)}`;
 }
 
 /** Die zwei Monatsauswertungen für die Spanne, oder nur die normale, wenn es keine Spanne gibt. */
@@ -398,7 +397,6 @@ function vorherigerMonat(monat) {
 }
 
 {
-    const strasse = landschaft($('.held .landschaft'));
     let monat = aktuellerMonat();
     let ersterMonat = monat;
     /** Zuletzt gezeigte Werte: Von dort aus bewegen sich Tachonadel und Zählwerk weiter. */
@@ -417,7 +415,6 @@ function vorherigerMonat(monat) {
                 monat = aktuellerMonat();
                 nadelStand = 0;
                 zaehlerStand = 0;
-                strasse.fahren();
             }
             const [belege, fahrten, preise, einst] = await Promise.all([
                 repo.alleTankbelege(), repo.alleFahrten(), repo.alleTicketpreise(), repo.ladeEinstellungen()]);
@@ -440,18 +437,14 @@ function vorherigerMonat(monat) {
             }
             $('#uebersicht-hinweis').textContent = hinweis;
 
-            // Hauptkarte
-            $('#ue-kosten-titel').textContent = vergangen ? `Pendelkosten im ${fmt.monat(monat).split(' ')[0]}` : 'Pendelkosten diesen Monat';
-            $('#ue-kosten').textContent = spanne(x => x.gesamtkosten(), fmt.euro, a, b);
-            const teile = [
-                ['auto', 'Auto', spanne(x => x.autokosten, fmt.euro, a, b)],
-                ['ticket', 'Ticket', fmt.euro(m.ticketpreis)],
-            ];
+            tafelAnzeigen(m, a, b);
+            const hinweise = [];
             if (m.privatAutoFahrten > 0 && m.autokostenBekannt) {
-                teile.push(['privat', 'privat, extra', spanne(x => x.privatAutokosten, fmt.euro, a, b)]);
+                hinweise.push(`${m.privatAutoFahrten === 1 ? 'Dazu kommt' : 'Dazu kommen'} ${anzahl(m.privatAutoFahrten, 'private Autofahrt', 'private Autofahrten')} `
+                    + `für ${spanne(x => x.privatAutokosten, fmt.euro, a, b)}.`);
             }
-            $('#ue-kosten-teile').innerHTML = teile.map(([art, name, betrag]) => `<li>${symbol(art, 16)}${name} <strong>${betrag}</strong></li>`).join('');
-            $('#ue-kosten-spanne').hidden = !b || m.autoFahrten === 0;
+            if (b && m.autoFahrten > 0) hinweise.push('Es sind zwei Beträge, weil Tankbelege und Bordcomputer nicht denselben Verbrauch ergeben.');
+            $('#ue-kosten-hinweis').textContent = hinweise.join(' ');
 
             nadelStand = vergleichAnzeigen(a, b, vergangen, nadelStand);
             anteilAnzeigen(m);
@@ -460,14 +453,14 @@ function vorherigerMonat(monat) {
             const bisEnde = e => e.datum <= monatsende(monat);
             const stand = aktuellerKmStand(fahrten.filter(bisEnde), belege.filter(bisEnde));
             if (!stand) {
-                $('#ue-kmstand').innerHTML = '<div class="karte-wert">–</div>';
+                $('#ue-kmstand').textContent = '–';
                 $('#ue-kmstand-detail').textContent = 'Trag ihn bei einer Autofahrt oder beim Tanken ein.';
             } else {
                 kilometerzaehler($('#ue-kmstand'), stand.kmStand, zaehlerStand);
                 zaehlerStand = stand.kmStand;
                 const danach = fahrten.filter(f => bisEnde(f) && f.verkehrsmittel === 'AUTO' && !(f.kmStand > 0) && f.datum > stand.datum).length;
                 $('#ue-kmstand-detail').textContent = `Stand vom ${fmt.datum(stand.datum)} (${stand.quelle})` + (danach > 0
-                    ? `. Seitdem ${anzahl(danach, 'Autofahrt', 'Autofahrten')} ohne km-Stand – bei der nächsten Fahrt den Tacho eintragen.` : '');
+                    ? `. Seitdem ${anzahl(danach, 'Autofahrt', 'Autofahrten')} ohne km-Stand. Trag bei der nächsten Fahrt den Tacho ein.` : '');
             }
 
             // Letzte Einträge; Antippen öffnet sie zum Bearbeiten
@@ -476,33 +469,36 @@ function vorherigerMonat(monat) {
                 ...fahrten.map(x => ({ ...x, seite: 'fahrt', sort: x.erstellt ?? 0 })),
             ].filter(e => !vergangen || monatVon(e.datum) === monat)
                 .sort((x, y) => y.datum.localeCompare(x.datum) || y.sort - x.sort).slice(0, LETZTE_EINTRAEGE);
-            $('#ue-letzte-titel').textContent = vergangen ? `Zuletzt im ${fmt.monat(monat).split(' ')[0]}` : 'Zuletzt';
+            $('#ue-letzte-titel').textContent = vergangen ? `Letzte Einträge im ${fmt.monat(monat).split(' ')[0]}` : 'Letzte Einträge';
             listeFuellen($('#ue-letzte'), eintraege, {
-                zeile: e => (e.seite === 'fahrt' ? fahrtZeile(e, fmt.datum) : belegZeile(e, fmt.datum)),
+                zeile: e => (e.seite === 'fahrt' ? fahrtZeile(e) : belegZeile(e)),
                 beiKlick: async e => {
                     await zeige(e.seite);
                     ansichten[e.seite].oeffnen(e.id);
                 },
-                leer: vergangen ? 'Keine Einträge in diesem Monat.' : 'Noch nichts eingetragen – leg mit „+ Fahrt“ los.',
+                leer: vergangen ? 'Keine Einträge in diesem Monat.' : 'Noch nichts eingetragen.',
             });
         },
     };
 }
 
+/** Entfernungstafel wie an der Autobahn, nur mit Euro statt Kilometern. */
+function tafelAnzeigen(m, a, b) {
+    const zeile = (name, fahrten, betrag, art = '') =>
+        `<div class="${art}"><dt>${name}${fahrten ? `<small>${fahrten}</small>` : ''}</dt><dd>${betrag}</dd></div>`;
+    const mitKm = (text, km) => (km > 0 ? `${text}, ${fmt.km(km)}` : text);
+    const mitAuto = wert => (m.autoFahrten > 0 && !m.autokostenBekannt ? '–' : spanne(wert, fmt.euro, a, b));
+    $('#ue-tafel').innerHTML = '<dl>'
+        + zeile('Auto', mitKm(anzahl(m.autoFahrten, 'Fahrt', 'Fahrten'), m.autoKm), mitAuto(x => x.autokosten))
+        + zeile('Ticket', mitKm(anzahl(m.zugFahrten, 'Zugfahrt', 'Zugfahrten'), m.zugKmGesamt()), fmt.euro(m.ticketpreis))
+        + zeile('Pendeln', '', mitAuto(x => x.gesamtkosten()), 'summe') + '</dl>';
+}
+
 function anteilAnzeigen(m) {
-    const privat = m.privatFahrten() > 0 ? `Dazu ${anzahl(m.privatFahrten(), 'private Fahrt', 'private Fahrten')}.` : '';
-    if (m.gesamtFahrten() === 0) {
-        $('#ue-anteil').innerHTML = '<div class="karte-wert">–</div>';
-        $('#ue-anteil-detail').textContent = `Keine Pendelfahrten in diesem Monat. ${privat}`;
-        return;
-    }
-    const teil = (art, n, text) => `<div>${symbol(art, 22)}<span><strong>${n}×</strong><small>${text}</small></span></div>`;
-    $('#ue-anteil').innerHTML = `<div class="anteil">${teil('auto', m.autoFahrten, m.autoFahrten > 0 ? fmt.km(m.autoKm) : 'Auto')}`
-        + `${teil('zug', m.zugFahrten, m.zugKmGesamt() > 0 ? fmt.km(m.zugKmGesamt()) : 'Zug')}</div>`
-        + `<div class="balken" role="img" aria-label="${fmt.prozent(m.anteilAutoFahrten())} Auto, ${fmt.prozent(1 - m.anteilAutoFahrten())} Zug">`
-        + (m.autoFahrten > 0 ? `<span class="auto" style="flex-grow:${m.autoFahrten}"></span>` : '')
-        + (m.zugFahrten > 0 ? `<span class="zug" style="flex-grow:${m.zugFahrten}"></span>` : '') + '</div>';
-    $('#ue-anteil-detail').textContent = `${fmt.prozent(1 - m.anteilAutoFahrten())} deiner Pendelfahrten mit dem Zug. ${privat}`;
+    const privat = m.privatFahrten() > 0 ? ` ${anzahl(m.privatFahrten(), 'private Fahrt', 'private Fahrten')} nicht mitgezählt.` : '';
+    const alle = m.gesamtFahrten();
+    $('#ue-anteil').textContent = alle === 0 ? '–' : fmt.prozent(1 - m.anteilAutoFahrten());
+    $('#ue-anteil-detail').textContent = (alle === 0 ? 'Keine Pendelfahrten in diesem Monat.' : `${m.zugFahrten} von ${anzahl(alle, 'Pendelfahrt', 'Pendelfahrten')}.`) + privat;
 }
 
 /**
@@ -512,58 +508,58 @@ function anteilAnzeigen(m) {
  * @returns neuer Stand der Tachonadel
  */
 function vergleichAnzeigen(m, m2, vergangen, nadelStand) {
-    const setze = (titel, wert, detail, farbe = '') => {
+    const setze = (titel, wert, detail, gut = false) => {
         $('#ue-vergleich-titel').textContent = titel;
         $('#ue-vergleich').textContent = wert;
-        $('#ue-vergleich').className = `karte-wert ${farbe}`;
+        $('#ue-vergleich').classList.toggle('gut', gut);
         $('#ue-vergleich-detail').textContent = detail;
         $('#ue-tacho').replaceChildren();
     };
     const euro = wert => spanne(wert, fmt.euro, m, m2);
     if (m.ticketLaeuftSowieso) {
         const titel = 'Mehrkosten durch das Auto';
-        if (m.autoFahrten === 0) setze(titel, fmt.euro(0), 'Alle Pendelfahrten mit dem Ticket.', 'gut');
-        else if (!m.autokostenBekannt) setze(titel, '–', 'Autokosten noch unbekannt');
-        else setze(titel, euro(x => x.autokosten), `${m.autoFahrten}× Auto – mit dem Zug wären sie im Ticket enthalten`);
+        if (m.autoFahrten === 0) setze(titel, fmt.euro(0), 'Alle Pendelfahrten mit dem Ticket.', true);
+        else if (!m.autokostenBekannt) setze(titel, '–', 'Die Autokosten sind noch unbekannt.');
+        else setze(titel, euro(x => x.autokosten), `Sprit für ${anzahl(m.autoFahrten, 'Autofahrt', 'Autofahrten')}. Mit dem Zug wäre das im Ticket enthalten.`);
         return 0;
     }
     const titel = vergangen ? 'Hat sich das Ticket gelohnt?' : 'Lohnt sich das Ticket?';
     // Mit Spanne: höherer Verbrauch → teurere Autofahrt → Ticket lohnt sich schon früher
     const grenzen = [m, m2].filter(Boolean).map(x => x.zugfahrtenBisTicketSichLohnt());
     if (m.ticketpreis === 0) {
-        setze(titel, 'Kein Ticket', 'Für diesen Monat ist kein Ticketpreis eingetragen');
+        setze(titel, 'Kein Ticket', 'Für diesen Monat ist kein Ticketpreis eingetragen.');
         return 0;
     }
     if (grenzen.includes(null)) {
-        setze(titel, '–', 'Dafür braucht es Pendelstrecke und Autokosten pro km');
+        setze(titel, '–', 'Dafür braucht die App deine Pendelstrecke und die Autokosten pro km.');
         return 0;
     }
     const ab = Math.min(...grenzen), sicherAb = Math.max(...grenzen), zug = m.zugFahrten;
     const vonBis = (x, y) => (x === y ? String(x) : `${x}–${y}`);
-    const autofahrt = `eine Autofahrt kostet ${euro(x => x.autokostenProPendelfahrt)}`;
+    const autofahrt = `Eine Autofahrt kostet ${euro(x => x.autokostenProPendelfahrt)}.`;
     if (zug >= sicherAb) {
         setze(titel, vergangen ? 'Ja, hat sich gelohnt' : 'Ja, lohnt sich',
-            `${anzahl(zug, 'Zugfahrt spart', 'Zugfahrten sparen')} ${euro(x => x.durchZugGespart())} Sprit, das Ticket kostet ${fmt.euro(m.ticketpreis)}.`, 'gut');
+            `${anzahl(zug, 'Zugfahrt spart', 'Zugfahrten sparen')} ${euro(x => x.durchZugGespart())} Sprit, das Ticket kostet ${fmt.euro(m.ticketpreis)}.`, true);
     } else if (zug >= ab) {
-        setze(titel, 'Wahrscheinlich ja', `Beim höheren Verbrauch lohnt es sich schon, beim niedrigeren erst ab ${sicherAb} Zugfahrten (${autofahrt}).`, 'vielleicht');
+        setze(titel, 'Wahrscheinlich ja', `Beim höheren Verbrauch lohnt es sich schon, beim niedrigeren erst ab ${sicherAb} Zugfahrten. ${autofahrt}`);
     } else if (vergangen) {
-        setze(titel, 'Diesmal nicht', `Es fehlten ${vonBis(ab - zug, sicherAb - zug)} ${sicherAb - zug === 1 ? 'Zugfahrt' : 'Zugfahrten'} (${autofahrt}).`);
+        setze(titel, 'Diesmal nicht', `Es fehlten ${vonBis(ab - zug, sicherAb - zug)} ${sicherAb - zug === 1 ? 'Zugfahrt' : 'Zugfahrten'}. ${autofahrt}`);
     } else {
         setze(titel, `Noch ${vonBis(ab - zug, sicherAb - zug)} ${sicherAb - zug === 1 ? 'Zugfahrt' : 'Zugfahrten'}`,
-            `Ab ${vonBis(ab, sicherAb)} Zugfahrten im Monat ist das Ticket günstiger (${autofahrt}).`);
+            `Ab ${vonBis(ab, sicherAb)} Zugfahrten im Monat ist das Ticket günstiger als das Auto. ${autofahrt}`);
     }
     tacho($('#ue-tacho'), { wert: zug, ab, sicherAb, von: nadelStand });
     return zug;
 }
 
-const STRECKE_FEHLT = 'Trag in den Einstellungen deine übliche Pendelstrecke ein – sonst zählen Zugfahrten bei „nur Auto“ mit 0 km.';
+const STRECKE_FEHLT = 'In den Einstellungen fehlt deine übliche Pendelstrecke. Ohne sie zählen Zugfahrten bei „nur Auto“ mit 0 km.';
 
 /** Was fehlt, damit Autokosten pro km berechnet werden können. */
 function autokostenUnbekanntHinweis(rechner) {
     if (rechner.grundlage === Grundlage.BORDCOMPUTER) {
-        return 'Für die Autokosten fehlt noch ein Spritpreis – trag einen Tankbeleg oder in den Einstellungen einen Spritpreis ein.';
+        return 'Für die Autokosten fehlt noch ein Spritpreis. Trag einen Tankbeleg ein oder gib den Preis in den Einstellungen an.';
     }
-    return 'Die Autokosten sind noch unbekannt – trag in den Einstellungen den Verbrauch laut Bordcomputer ein oder erfasse zwei Tankbelege.';
+    return 'Die Autokosten sind noch unbekannt. Die App braucht dafür den Verbrauch laut Bordcomputer (in den Einstellungen) oder zwei Tankbelege.';
 }
 
 // =====================================================================
@@ -576,7 +572,7 @@ let fahrtUebernehmen;
 {
     const form = $('#fahrt-form');
     const liste = $('#fahrt-liste');
-    const bearbeitung = new Bearbeitung(form, 'Fahrt speichern', 'Fahrt bearbeiten');
+    const bearbeitung = new Bearbeitung(form, 'Fahrt speichern', $('#fahrt h1'));
     let fahrten = [];
     let belege = [];
     let einst = null;
@@ -609,19 +605,19 @@ let fahrtUebernehmen;
         }
         const r = streckeAusKmStand(neu, fahrten, belege, datum, bearbeitung.id);
         if (!r) {
-            info.textContent = 'Noch kein früherer km-Stand – trag die Strecke diesmal selbst ein, ab der nächsten Fahrt rechnet die App.';
+            info.textContent = 'Einen früheren km-Stand gibt es noch nicht. Trag die Strecke diesmal selbst ein, ab der nächsten Fahrt rechnet die App.';
             return;
         }
         const { start, seitStart, km } = r;
         const seit = `${start.quelle === 'Fahrt' ? 'der Fahrt' : 'dem Tankbeleg'} vom ${fmt.datum(start.datum)} (${fmt.zahl(start.kmStand, 0)})`;
         if (seitStart <= 0) {
-            info.textContent = `Kleiner als der Stand bei ${seit} – Tippfehler?`;
+            info.textContent = `Das ist weniger als bei ${seit}. Vertippt?`;
             info.classList.add('warnung');
             return;
         }
         if (km <= 0) {
             info.textContent = `Seit ${seit} sind es laut Tacho ${fmt.km(seitStart)}, deine ${anzahl(start.ohneKmStand, 'Fahrt', 'Fahrten')} `
-                + `dazwischen haben aber schon ${fmt.km(start.kmOhneStand)} – bitte km-Stand prüfen.`;
+                + `dazwischen haben aber schon ${fmt.km(start.kmOhneStand)}. Bitte prüf den km-Stand.`;
             info.classList.add('warnung');
             return;
         }
@@ -687,15 +683,15 @@ let fahrtUebernehmen;
     };
 
     const listeZeigen = () => listeFuellen(liste, fahrten, {
-        zeile: f => fahrtZeile(f, fmt.tag),
+        zeile: fahrtZeile,
         beiKlick: bearbeiten,
         gewaehlt: bearbeitung.id,
         gruppe: f => fmt.monat(monatVon(f.datum)),
         summe: gruppe => {
             const auto = gruppe.filter(f => f.verkehrsmittel === 'AUTO');
-            return `${auto.length}× Auto · ${gruppe.length - auto.length}× Zug · ${fmt.km(Math.round(gruppe.reduce((s, f) => s + f.km, 0)))}`;
+            return `${auto.length}× Auto, ${gruppe.length - auto.length}× Zug, ${fmt.km(Math.round(gruppe.reduce((s, f) => s + f.km, 0)))}`;
         },
-        leer: 'Noch keine Fahrten – trag oben deine erste ein.',
+        leer: 'Noch keine Fahrten eingetragen.',
     });
 
     $$('input[name=verkehrsmittel]', form).forEach(r => r.addEventListener('change', () => {
@@ -727,8 +723,7 @@ let fahrtUebernehmen;
             erstellt: bearbeitung.id !== null ? bearbeitung.erstellt : undefined,
         });
         await repo.speichereFahrt(neu);
-        kurzmeldung(bearbeitung.id === null ? 'Fahrt gespeichert' : 'Änderung gespeichert',
-            [vm === 'AUTO' ? 'Auto' : 'Zug', neu.km > 0 && fmt.km(neu.km), fmt.datum(neu.datum)].filter(Boolean).join(' · '));
+        kurzmeldung(bearbeitung.id === null ? 'Fahrt gespeichert' : 'Änderung gespeichert');
         bearbeitung.leeren();
         await ansichten.fahrt.aktualisieren(false);
         leeren(); // Verkehrsmittel bleibt für die nächste Eingabe stehen
@@ -736,7 +731,7 @@ let fahrtUebernehmen;
 
     form.elements.neu.addEventListener('click', leeren);
     form.elements.loeschen.addEventListener('click', () => sicher(async () => {
-        if (bearbeitung.id === null || !await loeschenBestaetigen(`${$('.ueberzeile', $('#fahrt')).textContent} wirklich löschen?`)) return;
+        if (bearbeitung.id === null || !await loeschenBestaetigen(`${bearbeitung.was} wirklich löschen?`)) return;
         await repo.loescheFahrt(bearbeitung.id);
         kurzmeldung('Fahrt gelöscht');
         bearbeitung.leeren();
@@ -789,7 +784,7 @@ let fahrtUebernehmen;
 {
     const form = $('#beleg-form');
     const liste = $('#beleg-liste');
-    const bearbeitung = new Bearbeitung(form, 'Beleg speichern', 'Tankbeleg bearbeiten');
+    const bearbeitung = new Bearbeitung(form, 'Beleg speichern', $('#tankbeleg h1'));
     let belege = [];
 
     /** Literpreis live anzeigen, sobald Betrag und Liter eingetippt sind – zum Abgleich mit der Zapfsäule. */
@@ -828,10 +823,10 @@ let fahrtUebernehmen;
     };
 
     const listeZeigen = () => listeFuellen(liste, belege, {
-        zeile: b => belegZeile(b, fmt.datum),
+        zeile: belegZeile,
         beiKlick: bearbeiten,
         gewaehlt: bearbeitung.id,
-        leer: 'Noch keine Tankbelege – trag oben deinen ersten ein.',
+        leer: 'Noch keine Tankbelege eingetragen.',
     });
 
     beimAbsenden(form, async () => {
@@ -850,15 +845,14 @@ let fahrtUebernehmen;
             return;
         }
         await repo.speichereTankbeleg(b);
-        kurzmeldung(bearbeitung.id === null ? 'Tankbeleg gespeichert' : 'Änderung gespeichert',
-            `${fmt.zahl(b.liter, 2)} l · ${fmt.euro(b.betragEur)}`);
+        kurzmeldung(bearbeitung.id === null ? 'Tankbeleg gespeichert' : 'Änderung gespeichert');
         leeren();
         await ansichten.tankbeleg.aktualisieren();
     });
 
     form.elements.neu.addEventListener('click', leeren);
     form.elements.loeschen.addEventListener('click', () => sicher(async () => {
-        if (bearbeitung.id === null || !await loeschenBestaetigen(`${$('.ueberzeile', $('#tankbeleg')).textContent} wirklich löschen?`)) return;
+        if (bearbeitung.id === null || !await loeschenBestaetigen(`${bearbeitung.was} wirklich löschen?`)) return;
         await repo.loescheTankbeleg(bearbeitung.id);
         kurzmeldung('Tankbeleg gelöscht');
         leeren();
@@ -920,7 +914,7 @@ const MONATE_IM_DIAGRAMM = 12;
         if (m.privatAutoFahrten > 0) {
             teile.push(`${m.privatAutoFahrten}× Auto` + (m.autokostenBekannt ? ` (${fmt.euro(m.privatAutokosten)})` : ''));
         }
-        return teile.join(' · ');
+        return teile.join(', ');
     };
 
     /** Karten „Autokosten pro km“ und „Verbrauch“; mit Spanne von Tankbelegen bis Bordcomputer. */
@@ -940,8 +934,8 @@ const MONATE_IM_DIAGRAMM = 12;
         $('#aw-verbrauch').textContent = lPro100 !== null ? fmt.zahl(lPro100, 1) + ' l/100 km' : '–';
         $('#aw-verbrauch-detail').textContent = {
             [Grundlage.VOLLTANKUNGEN]: 'Genau, von Volltankung zu Volltankung.',
-            [Grundlage.BORDCOMPUTER]: 'Laut Bordcomputer – genau ab zwei Volltankungen.',
-            [Grundlage.SCHAETZUNG]: 'Geschätzt – genau ab zwei Volltankungen.',
+            [Grundlage.BORDCOMPUTER]: 'Laut Bordcomputer. Ab zwei Volltankungen rechnet die App genau.',
+            [Grundlage.SCHAETZUNG]: 'Geschätzt. Ab zwei Volltankungen rechnet die App genau.',
             [Grundlage.UNBEKANNT]: '',
         }[r.grundlage];
     }
@@ -977,13 +971,13 @@ const MONATE_IM_DIAGRAMM = 12;
             // Oben nur, was noch fehlt; wie gerechnet wird, steht aufklappbar darunter
             $('#aw-hinweis').textContent = fahrten.length === 0 ? '' : proKm === null ? autokostenUnbekanntHinweis(r) : standard === 0 ? STRECKE_FEHLT : '';
             $('#aw-erklaerung').textContent = (mitPrivat
-                ? 'Private Autofahrten zählen mit ihrem Sprit überall mit (auch bei „nur Zug“, denn sie gingen nicht mit dem Zug), '
-                + 'private Zugfahrten senken den Ticketpreis pro Fahrt. '
-                : 'Es zählen nur Pendelfahrten, Privatfahrten stehen in der Tabelle extra. ')
-                + `„Nur Auto“ rechnet jede Pendel-Zugfahrt mit der üblichen Pendelstrecke (${fmt.km(standard)})`
-                + (einst.ticketLaeuftSowieso ? ' und enthält das Ticket, weil es sowieso läuft.' : ' und ohne Ticket, weil es kündbar ist.')
-                + ' Jeder Monat nutzt den Spritpreis, der damals galt.'
-                + (sp ? ' Autokosten stehen als Spanne da: vom Verbrauch aus den Tankbelegen bis zum Bordcomputer-Wert.' : '');
+                ? 'Private Autofahrten zählen überall mit ihrem Sprit mit, auch bei „nur Zug“, denn mit dem Zug wären sie nicht gegangen. '
+                + 'Private Zugfahrten senken den Ticketpreis pro Fahrt. '
+                : 'Hier zählen nur Pendelfahrten. Privatfahrten stehen in der letzten Spalte der Tabelle. ')
+                + `„Nur Auto“ rechnet jede Pendel-Zugfahrt mit deiner Pendelstrecke von ${fmt.km(standard)}`
+                + (einst.ticketLaeuftSowieso ? ' und enthält das Ticket, weil du es sowieso hast.' : '. Das Ticket ist darin nicht enthalten, weil du es kündigen könntest.')
+                + ' Jeder Monat rechnet mit dem Spritpreis von damals.'
+                + (sp ? ' Bei den Autokosten stehen zwei Werte, einer mit dem Verbrauch aus deinen Tankbelegen und einer mit dem vom Bordcomputer.' : '');
 
             verbrauchAnzeigen(r, sp, proKm);
             ticketAnzeigen(...auswertungen(r, sp, aktuellerMonat()), proKm);
@@ -1046,7 +1040,7 @@ const MONATE_IM_DIAGRAMM = 12;
             preisEur: fmt.zahlLesen(preisForm.elements.preis.value, 'Preis'),
         });
         await repo.speichereTicketpreis(p);
-        kurzmeldung('Ticketpreis gespeichert', `${fmt.euro(p.preisEur)} ab ${fmt.datum(p.gueltigAb)}`);
+        kurzmeldung('Ticketpreis gespeichert');
         preisLeeren();
         await ansichten.einstellungen.aktualisieren();
     });
@@ -1062,7 +1056,7 @@ const MONATE_IM_DIAGRAMM = 12;
     sowieso.addEventListener('change', () => sicher(async () => {
         const e = await repo.ladeEinstellungen();
         await repo.speichereEinstellungen({ ...e, ticketLaeuftSowieso: sowieso.checked });
-        kurzmeldung('Gespeichert', sowieso.checked ? 'Ticket läuft sowieso' : 'Ticket ist kündbar');
+        kurzmeldung('Gespeichert');
     }));
 
     beimAbsenden(allgemein, async () => {
@@ -1102,7 +1096,7 @@ const MONATE_IM_DIAGRAMM = 12;
             text: 'Vorhandene Einträge bleiben erhalten. Einträge, die auch in der Sicherung stehen, und die Einstellungen werden ersetzt.' })) return;
         const uebernommen = await repo.importieren(daten);
         allgemeinGeaendert = false;
-        kurzmeldung('Sicherung eingespielt', anzahl(uebernommen, 'Eintrag', 'Einträge'));
+        kurzmeldung(`${anzahl(uebernommen, 'Eintrag', 'Einträge')} eingespielt`);
         await ansichten.einstellungen.aktualisieren();
     }));
 
@@ -1111,10 +1105,10 @@ const MONATE_IM_DIAGRAMM = 12;
             const [preise, orte, e] = await Promise.all([repo.alleTicketpreise(), repo.alleOrte(), repo.ladeEinstellungen()]);
             if (bearbeitung.id === null && !bearbeitung.geaendert) datumSetzen(preisForm.elements.gueltigAb, erstesDesMonats());
             listeFuellen(preisListe, preise, {
-                zeile: p => ({ art: 'ticket', titel: p.preisEur > 0 ? `${fmt.euro(p.preisEur)} im Monat` : 'Kein Ticket', text: `gültig ab ${fmt.datum(p.gueltigAb)}` }),
+                zeile: p => ({ symbol: symbol('ticket', 'Ticketpreis'), was: `ab ${fmt.datum(p.gueltigAb)}`, wert: p.preisEur > 0 ? fmt.euro(p.preisEur) : 'kein Ticket' }),
                 gewaehlt: bearbeitung.id,
                 beiKlick: p => {
-                    bearbeitung.bearbeiten(p.id);
+                    bearbeitung.bearbeiten(p.id, 'Ticketpreis');
                     datumSetzen(preisForm.elements.gueltigAb, p.gueltigAb);
                     preisForm.elements.preis.value = fmt.eingabe(p.preisEur, 2);
                     ansichten.einstellungen.aktualisieren();
@@ -1130,12 +1124,12 @@ const MONATE_IM_DIAGRAMM = 12;
                     knopf.addEventListener('click', () => sicher(async () => {
                         if (!await loeschenBestaetigen(`Den Ort „${o.name}“ wirklich löschen?`)) return;
                         await repo.loescheOrt(o.id);
-                        kurzmeldung('Ort gelöscht', o.name);
+                        kurzmeldung('Ort gelöscht');
                         await ansichten.einstellungen.aktualisieren();
                     }));
-                    return { art: 'ort', titel: o.name, text: o.adresse, knopf };
+                    return { symbol: symbol('ort', 'Ort'), was: o.name, neben: o.adresse, knopf };
                 },
-                leer: 'Noch keine Orte – im Routenrechner mit ★ speichern.',
+                leer: 'Noch keine Orte gespeichert.',
             });
 
             sowieso.checked = e.ticketLaeuftSowieso;
@@ -1180,7 +1174,7 @@ const routenrechner = (() => {
             <input list="orte-vorschlaege" autocomplete="off" aria-label="Station" placeholder="Adresse, Ort oder gespeicherter Ort">
             <button type="button" title="Diesen Ort speichern (z. B. als „Zuhause“)" aria-label="Diesen Ort speichern" disabled>★</button>
             <button type="button" title="Station entfernen" aria-label="Station entfernen">✕</button>
-            <div class="treffer-zeile" hidden><select title="Gefundener Ort – bei Bedarf einen anderen Treffer wählen"></select>
+            <div class="treffer-zeile" hidden><select title="Gefundener Ort, du kannst einen anderen Treffer wählen"></select>
                 <span class="abschnitt"></span></div>`;
         const [eingabe, merken, entfernen] = [$('input', li), ...$$('button', li)];
         const s = {
@@ -1264,7 +1258,7 @@ const routenrechner = (() => {
             s.eingabe.value = name;
             s.aufgeloestFuer = name; // Treffer bleibt gültig, auch wenn der Text jetzt der Name ist
             if (ergebnis) ergebnis.beschreibung = beschreibung();
-            status.textContent = `„${name}“ gespeichert – ab jetzt einfach den Namen eingeben oder aus der Liste wählen.`;
+            status.textContent = `„${name}“ ist gespeichert. Ab jetzt reicht es, den Namen einzugeben.`;
         });
     }
 
@@ -1300,12 +1294,12 @@ const routenrechner = (() => {
                     l = stationen[i].treffer;
                     w = vorher[i];
                 } else if (favorit) {
-                    w = { beschreibung: favorit.name + (favorit.adresse ? ' – ' + favorit.adresse : ''),
+                    w = { beschreibung: favorit.name + (favorit.adresse ? ', ' + favorit.adresse : ''),
                         koordinate: { lat: favorit.lat, lon: favorit.lon } };
                     l = [w];
                 } else {
                     l = await dienste.sucheOrt(texte[i], vorige);
-                    if (l.length === 0) throw new Error(`Nichts gefunden für „${texte[i]}“ – bitte genauer eingeben, z. B. mit Straße oder Ort.`);
+                    if (l.length === 0) throw new Error(`Für „${texte[i]}“ gibt es keinen Treffer. Versuch es genauer, z. B. mit Straße oder Ort.`);
                     w = l[0];
                 }
                 listen.push(l);
@@ -1317,7 +1311,7 @@ const routenrechner = (() => {
             const r = await dienste.route(punkte);
 
             if (texte.join('\n') !== stationen.map(s => s.text()).join('\n') || zurueck !== rueckfahrt.checked) {
-                setzeBeschaeftigt(false, 'Eingaben wurden geändert – bitte erneut „Strecke berechnen“.');
+                setzeBeschaeftigt(false, 'Du hast die Eingaben geändert. Bitte noch einmal berechnen.');
                 return;
             }
             stationen.forEach((s, i) => {
@@ -1431,7 +1425,7 @@ const bahnrechner = (() => {
 
     async function suche(text) {
         const l = await dienste.sucheHaltestelle(text);
-        if (l.length === 0) throw new Error(`Keine Haltestelle gefunden für „${text}“ – z. B. „Landshut Hbf“ versuchen.`);
+        if (l.length === 0) throw new Error(`Für „${text}“ gibt es keine Haltestelle. Versuch es z. B. mit „Landshut Hbf“.`);
         return l;
     }
 
@@ -1452,14 +1446,14 @@ const bahnrechner = (() => {
             if (hv.id === hn.id) throw new Error('Start und Ziel sind dieselbe Haltestelle.');
             const s = await dienste.bahnstrecke(hv, hn);
             if (textVon !== von.text() || textNach !== nach.text()) {
-                setzeBeschaeftigt(false, 'Eingaben wurden geändert – bitte erneut „Strecke berechnen“.');
+                setzeBeschaeftigt(false, 'Du hast die Eingaben geändert. Bitte noch einmal berechnen.');
                 return;
             }
             von.zeigen(lv, hv);
             nach.zeigen(ln, hn);
             strecke = s;
             $('#bahn-abschnitte').textContent = 'Verbindung: ' + s.abschnitte
-                .map(a => `${a.linie} ${a.von} → ${a.nach} (${fmt.km(runden(a.km))})`).join('  ·  ');
+                .map(a => `${a.linie} ${a.von} → ${a.nach} (${fmt.km(runden(a.km))})`).join(', dann ');
             localStorage.setItem('pendler:bahnVon', textVon);
             localStorage.setItem('pendler:bahnNach', textNach);
             gesamtAnzeigen();
@@ -1539,10 +1533,10 @@ function anmeldeFehler(e) {
         'auth/invalid-credential': 'E-Mail oder Passwort stimmt nicht.',
         'auth/wrong-password': 'E-Mail oder Passwort stimmt nicht.',
         'auth/user-not-found': 'E-Mail oder Passwort stimmt nicht.',
-        'auth/email-already-in-use': 'Für diese E-Mail gibt es schon ein Konto – bitte anmelden.',
+        'auth/email-already-in-use': 'Für diese E-Mail gibt es schon ein Konto. Melde dich damit an.',
         'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
-        'auth/too-many-requests': 'Zu viele Versuche – bitte kurz warten.',
-        'auth/network-request-failed': 'Keine Internetverbindung?',
+        'auth/too-many-requests': 'Zu viele Versuche. Warte kurz.',
+        'auth/network-request-failed': 'Hast du Internet?',
         'auth/admin-restricted-operation': 'Neue Konten sind hier gerade nicht möglich.',
         'auth/operation-not-allowed': 'Neue Konten sind hier gerade nicht möglich.',
         'auth/configuration-not-found': 'Die Anmeldung ist im Firebase-Projekt noch nicht eingerichtet.',
@@ -1565,7 +1559,6 @@ async function firebaseStarten() {
 
     const form = $('#anmelde-form');
     const fehler = $('#anmelde-fehler');
-    const strasse = landschaft($('#anmeldung .landschaft'), 'xMidYMax slice');
 
     /** Knöpfe sperren, solange die Anfrage läuft, damit kein zweiter Klick dazwischenkommt. */
     async function anfrage(aktion, erfolg = '') {
@@ -1617,7 +1610,6 @@ async function firebaseStarten() {
         if (!benutzer) {
             form.elements.passwort.value = '';
             bereichZeigen('anmeldung');
-            strasse.fahren(5200, 20);
             return;
         }
         ladenAnzeigen('Deine Fahrten werden geladen …');
@@ -1643,10 +1635,10 @@ const testmodus = new URLSearchParams(location.search).has('lokal');
 if (firebaseConfig.apiKey && !testmodus) {
     firebaseStarten().catch(e => {
         console.error(e);
-        ladenAnzeigen('TachoSpar konnte nicht starten – besteht eine Internetverbindung?', true);
+        ladenAnzeigen('TachoSpar konnte nicht starten. Hast du Internet?', true);
     });
 } else {
     appStarten(new LokalerSpeicher(), testmodus
-        ? 'Testmodus – Daten nur in diesem Browser, nicht in der Cloud'
-        : 'Lokaler Modus – Daten nur in diesem Browser');
+        ? 'Testmodus, die Daten bleiben in diesem Browser'
+        : 'Ohne Konto, die Daten bleiben in diesem Browser');
 }
